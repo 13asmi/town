@@ -1,0 +1,3916 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our Little Town 🏘️</title>
+<style>
+body{margin:0;background:#222;font-family:system-ui,sans-serif;color:#eee;display:flex;flex-direction:column;align-items:center}
+canvas#cv{max-width:100%;height:auto;display:block}
+#pad{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px}
+button{font-size:15px;padding:6px 12px;border:0;border-radius:8px;background:#ff6fa5;color:#fff;cursor:pointer}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:5}
+#box{position:relative;background:#fff;color:#222;border-radius:14px;padding:16px;width:min(560px,94vw);max-height:88vh;overflow:auto}
+#box h2{margin-top:0}#box input{display:block;width:100%;box-sizing:border-box;margin:5px 0;padding:8px;font-size:15px}
+#box button{margin:4px 4px 0 0}.x{position:absolute;right:10px;top:10px;background:#888!important}
+.row{padding:6px 8px;border-bottom:1px solid #eee;cursor:pointer}.row.sel{background:#ffe0ec}
+.bar{display:flex;flex-wrap:wrap}.room{background:#fdf1dc;border-bottom:30px solid #c9a37a;font-size:30px;padding:16px;min-height:90px}
+.room div{font-size:14px;margin-top:10px}
+#boo{position:fixed;inset:0;background:red;color:#fff;font:bold 64px sans-serif;display:flex;align-items:center;justify-content:center;z-index:9}
+#sky span{position:absolute;font-size:26px;cursor:pointer}
+#house{position:fixed;inset:0;background:#1d1830;z-index:4;display:none;flex-direction:column;align-items:center;overflow:auto}
+#hbar{display:flex;gap:10px;align-items:center;padding:8px 12px;width:100%;box-sizing:border-box;background:#000b;color:#fff;flex-wrap:wrap}
+#hc{max-width:100%;height:auto;touch-action:none;display:block}
+#hpanel{width:min(900px,100%);box-sizing:border-box;background:#fff;color:#222;padding:10px;border-radius:12px 12px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chip{background:#ffe0ec;color:#222;font-size:20px}.chip small{font-size:11px}
+.alt{background:#999}.sw{width:34px;height:34px;border-radius:8px;border:2px solid #888;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.small{font-size:12px;color:#666}
+</style></head><body>
+<canvas id="cv" width="900" height="620"></canvas>
+<div id="pad"><button onclick="move('a')">◀</button><button onclick="move('w')">▲</button><button onclick="move('s')">▼</button><button onclick="move('d')">▶</button>
+<button onclick="enter()">E Enter</button><button onclick="openMenu()">🧭 Places</button><button onclick="quests()">📋 Quests</button><button onclick="book()">📖 Memory Book</button><button onclick="swap()">Switch player</button></div>
+<div id="house"><div id="hbar"><button onclick="closeHouse()">⬅ Back to town</button><b id="ht"></b><span id="hstat"></span><button id="hvis" onclick="visitOther()"></button><button onclick="openMenu()">🧭 Places</button><button id="hsb" onclick="sleepBtn()">😴 Sleep</button></div><canvas id="hc" width="900" height="560"></canvas><div id="hpanel"></div></div>
+<div id="modal"><div id="box"></div></div>
+<script>
+// ======== CHANGE THESE ========
+const NAMES=["Sanchita","Asmi"];          // 0 = Sanchita, 1 = Asmi  (?me=0 / ?me=1)
+const BDAY=0;                         // index of the BIRTHDAY girl (0 = Sanchita). The other person made the town.
+const BIRTHDAY="2026-12-25";          // her 20th birthday (YYYY-MM-DD)
+const TEST_MODE=false;                // true = birthday surprise works any day
+const SECRET="Happy birthday! You found the secret door. Love, me 💌";
+const REASONS=["Because you've been a part of my life for almost as long as I've existed. I was two and you were one when we met, and I genuinely cannot imagine a version of my childhood without you in it.", "Because with you, I never have to pretend. I can be weird, dramatic, annoying, emotional and completely ridiculous without feeling like I need to explain myself.", "Because you make ordinary things special. Even something as simple as getting groceries becomes a memory when it's with you.", "Because of your creativity. I love the way your mind works, the things you draw and how you can imagine something beautiful where others see nothing.", "Because you've known every version of me. From the little girl who played with Barbies to the person I am today, you've been there through so many versions of me.", "Because you're my favourite partner in crime. Nobody else I'd rather conduct unnecessarily detailed stalking with.", "Because of your love for the little things. Your love for cats, crabs and all your little obsessions makes you so wonderfully you.", "Because you make growing up less scary. Knowing that we get to figure out adulthood alongside each other makes the future feel a little less intimidating.", "Because you're incredibly talented and I love watching you do the things you're passionate about.", "Because you're my forever ramen partner. I hope that no matter how old we get, we'll always find time to sit across from each other with two bowls of ramen.", "Because you keep my childhood alive. With you, a part of me will always be that little girl who loved Barbies, magic shows and playing with her 4th floor neighbour.", "Because even being scared is fun with you. From watching horror movies to being terrified of water, there's nobody else I'd rather share my irrational fears with.", "Because I love watching you become your own person. Seeing the little girl I grew up with turn into someone with her own dreams, ambitions and talents is such a beautiful privilege.", "Because our friendship doesn't need grand plans. We don't have to go somewhere extraordinary or do something exciting. Sometimes, simply being around you is enough.", "Because you understand my kind of weird. Our ridiculous conversations, unnecessary investigations and random obsessions make perfect sense in our little world.", "Because I have so many dreams for us. Exploring Japan to try endless snacks at 7-Eleven, travelling the world and making memories that our childhood selves could never have imagined.", "Because you're someone I will always root for.", "Because you're a star in your own right. Not just because of what you achieve, but because of who you are, even on the days when you don't feel particularly extraordinary.", "Because you're more than just my best friend. You're part of my childhood, my present, my understanding of home and so many of the things I look forward to in the future.", "Because you're you. Even if you never achieve another thing (though you will), even if all your interests changed and even if we become completely different people from who we are today, I would still love you. You don't have to earn your place in my life. I'm simply grateful that you exist."];
+const LETTER="Happy 20th birthday,\n\nIt's so strange to think that I was two and you were one when we first met. Two little girls living in the same building, completely unaware of how important they would become to each other. We didn't know anything about life, friendship or growing up. We just happened to exist in the same little corner of the world, and somehow, that was the beginning of one of the most beautiful parts of my life.\n\nI don't really remember a world before you. You've been around for almost as long as I can remember, and I think that's something incredibly special. There are versions of me that only you know, versions that I barely remember myself. You've known me through childhood, through our embarrassing phases, through changing interests, dreams and personalities. And somewhere while playing with Barbies we grew up.\n\nA part of me wishes we could go back for just one afternoon. To being little girls again, when our biggest concerns were what to play and whose house to go to. I wish I could tell those two little girls how lucky they were to have found each other so early in life.\n\nBut another part of me is so excited about everything we haven't experienced yet.\n\nI can't wait for us to travel to new places, watch more terrible horror movies and conduct more unnecessarily detailed gossips. I can't wait for us to make memories that we'll someday look back on with the same nostalgia we feel for our childhood today.\n\nI hope you know how incredibly proud I am of you. you have so many different things that make you, you. From your love for cats and crabs to your childhood BTS obsession, I love all the little details that make up the person you are.\n\nI hope the world gets to see the talent and beauty that I see in you. I hope you reach a high where you're proud of you as i am always. I hope you never make yourself smaller to fit into somebody else's idea of who you should be.\n\nAnd on the days when you don't feel talented, beautiful, successful or particularly special, I hope you remember that you don't need to be any of those things for me to love you. You don't have to achieve something extraordinary to deserve extraordinary love.\n\nYou can just be you.\n\nFor your twentieth birthday, I wanted to give you something that wouldn't end when your birthday did. So I made us a little town.\n\nA town filled with all the things we love. A ramen shop where we can pour our hearts into recipes, a cinema for our horror movies, a café full of ridiculously named cats, a Japanese convenience store for our questionable food inventions and a little home side by side like we hope we will have, for all the memories we haven't made yet.\n\nI wanted to create a place where we could leave pieces of ourselves for each other. Somewhere we could return to whenever life gets too busy, too overwhelming or simply too grown-up.\n\nBecause the older we get, the bigger our worlds will become. We'll have different responsibilities, careers, dreams and perhaps even different cities to call home. I don't know exactly what life will look like for us ten, twenty or fifty years from now.\n\nBut there will always be this little corner of our lives that belongs to just us.\n\nThat's what Our Little Town is for.\n\nAnd if there really are infinite universes, I hope we're best friends in every single one of them.\n\nI hope we're two cats sharing a patch of sunlight, two witches ruining a magic show, two ghosts watching horror movies, two Barbies living in neighbouring Dreamhouses, two crabs walking sideways and two mermaids who are absolutely terrified of water.\n\nI hope that even if we were born in different galaxies, spoke different languages or lived completely different lives, we'd somehow find our way to each other.\n\nBut out of all those imaginary universes, this one will always be my favourite.\n\nBecause in this one, I didn't have to cross oceans, travel through galaxies or spend years searching for you.\n\nI just had to live in the same building.\n\nYou were one. I was two.\n\nAnd I got to grow up with you.\n\nThank you for being my childhood best friend, my ramen partner, my fellow detective, my neighbour and such an irreplaceable part of my life.\n\nHere's to your twenties. To bigger dreams, questionable decisions, endless bowls of ramen, new adventures and a thousand more memories together.\n\nAnd when we're eighty, I hope we're still two ridiculous little girls at heart, laughing at things nobody else understands and talking about all the lives we've lived together.\n\nHappy 20th birthday, my favourite girl.\n\nOf all the coincidences that could have happened in my life, you will always be my favourite.\n\nI love you in this universe, in every other universe, and in all the little worlds we have yet to create.\n\nForever the girl next door,\nAsmi.";
+// ==============================
+while(REASONS.length<20)REASONS.push(`Reason #${REASONS.length+1} (write yours!)`);
+const W=900,H=620,$=id=>document.getElementById(id),rnd=a=>a[Math.random()*a.length|0],today=()=>new Date().toLocaleDateString("sv");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const COL=["#ffd6e0","#d6f5ff","#e3ffd6","#fff3c4","#e8d6ff","#ffe0c4"];
+const ADJ=["Midnight","Extra-Spicy","Soggy","Dramatic","Cozy","Unhinged","Gentle","Chaotic","Crispy"];
+const MOODS=["Overthinking","Sunshine","Burnout","Giggle","Existential","Hungry","Nostalgia","Plot-Twist"];
+const BROTHS=["Tonkotsu","Miso","Shoyu","Shio","Tantanmen","Spicy Garlic"];
+const TAGS=["spicy","sweet","salty","bittersweet","umami","cozy","extra noodles","green onion of hope"];
+const SNACKS=["Wasabi peas","Spicy mango Pocky","Salted egg chips","Melon bread","Tuna-mayo onigiri","Matcha KitKat","Takis","Hot Cheetos","Choco-banana milk","Cheese tteokbokki cup","Seaweed crisps","Mochi ice cream"];
+const INGR=["marshmallow","chili crisp","dark chocolate","pickle","cotton candy","popcorn","honey","cheese dust","gummy worms","lime","boba pearls","sesame","peanut butter","bacon bits","mint"];
+const SLOGANS=["Regret never tasted this good.","Crunch responsibly.","Approved by no one.","Bestie-certified.","Taste the chaos.","Now with 20% more feelings."];
+const CATA=["Sir","Lady","Professor","Captain","Dr.","Baron"],CATB=["Fluffernutter","Meowzart","Biscuit","Noodle Gremlin","Sassafras","Bean Counter","Toebeans","Pickles"],CATC=["the Third","von Zoomies","McFloof","of Naptown","Esq.","the Unbothered"];
+const BREEDS=["Tabby","Calico","Siamese","Void","Orange chaos","Fluffy cloud"],CATMOOD=["sleepy","zoomies","judging you","purring","hungry","plotting"];
+const PLUSH=["🧸","🐰","🦖","🐙","🦆","🐸","🦄","🐼"],POSES=["💃","🕺","🙆","🤪","😱","🤞","🧟"],STICK=["✨","💖","🔥","🌈","🍜"];
+const SHOP=[["🎩","Top hat",8],["🕶","Cursed sunglasses",10],["🥬","Cabbage hat",6],["👑","Tiny crown",15],["🧢","Backwards cap",7],["🎀","Giant bow",5],["🛋","Tiny couch",12],["🪴","Fake fern",6],["🖼","Mystery painting",9],["💡","Lava lamp",11]];
+const PLANT=["🌰","🌱","🌿","🪴","🌷","🌸","🌳"];
+const GIFTS=[["a mochi 🍡",3],["a cat toy 🧶",4],["a tiny quote: 'You're doing great.' 💌",5],["a shiny coin 🪙",8]];
+const MEMS0=[
+ {t:"Two little girls in the same building – you were one, I was two 🏠",d:""},{t:"Playing Barbies on the 4th floor 🧸",d:""},{t:"Magic shows and make-believe 🎩",d:""},
+ {t:"The great BTS obsession 💜",d:""},{t:"Both terrified of water – two mermaids who can't swim 🧜‍♀️",d:""},{t:"Getting groceries somehow became a memory 🛒",d:""},
+ {t:"Ramen for two, always 🍜",d:""},{t:"Our first (terrible) horror movie night 😱 – tap 🗑 and re-hang it with the real date!",d:""}];
+const MOVIES0=[["The Conjuring",7],["Smile",7],["Talk to Me",8],["Barbarian",8],["Hereditary",9],["It Follows",7]].map(([title,scare])=>({title,scare:String(scare),by:NAMES[1-BDAY]}));
+const NEWS0=[{headline:"BREAKING: Local girl turns 20 – still exactly one year younger than her neighbour, sources confirm",by:NAMES[1-BDAY]},{headline:"Ramen shop now open: customers advised to bring their feelings",by:NAMES[1-BDAY]}];
+const TRIPS0=[{place:"Japan – the great 7-Eleven snack tour 🇯🇵",date:"",by:NAMES[1-BDAY]}];
+const base0=()=>({log:[],archive:[],friend:0,coins:20,gift:"",pos:[[330,500],[570,500]],ramen:[],movies:MOVIES0.map(x=>({...x})),cats:[],snacks:[],letters:[{letter:LETTER,unlock:BIRTHDAY,by:NAMES[1-BDAY]}],bravery:[0,0],plush:[],songs:[],candles:0,photos:[],books:[],trips:TRIPS0.map(x=>({...x})),news:NEWS0.map(x=>({...x})),memories:MEMS0.map(x=>({...x})),owned:[[],[]],hat:["",""],water:{},notes:["",""],apt:["Apartment A","Apartment B"],house:[{wall:0,floor:0,items:[]},{wall:1,floor:1,items:[]}],zz:[{day:"",n:0},{day:"",n:0}],seen:[false,false],tour:[false,false],qd:["",""]});
+
+const fresh=()=>stamp(base0(),"d");
+const QP=new URLSearchParams(location.search).get("me"),LSget=k=>{try{return localStorage[k]}catch(e){}};
+let me=+(QP??LSget("townme")??0)||0,S=fresh(),timer=0,loaded=false,lamp=0;
+const cv=$("cv"),c=cv.getContext("2d");
+
+// ---------- storage: every change is merged into server.py's file, so neither of you overwrites the other ----------
+const LISTS=["ramen","movies","cats","snacks","letters","songs","photos","books","trips","news","memories","log","archive"];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),clone=o=>JSON.parse(JSON.stringify(o));
+function stamp(o,p){"ramen movies cats snacks letters songs photos books trips news memories log archive".split(" ").forEach(k=>(o[k]||[]).forEach((x,i)=>{if(!x.id){x.id=p?`${p}-${k}-${i}`:uid();if(!p&&!x.date)x.date=today()}}));return o}
+let base=null,busy=false;
+async function sync(){timer=0;if(busy)return save();busy=true;stamp(S);const sent=JSON.stringify(S);
+  try{const r=await fetch("/api/sync",{method:"POST",body:JSON.stringify({base,state:JSON.parse(sent)})});if(!r.ok)throw 0;const m={...fresh(),...await r.json()};
+    if(JSON.stringify(S)===sent){S=m;base=clone(m)}else{base=JSON.parse(sent);save()}
+    try{localStorage.removeItem("town")}catch(e){}}
+  catch(e){try{localStorage.town=JSON.stringify({state:S,base})}catch(_){}}
+  busy=false}
+async function pull(){S=fresh();base=fresh();
+  try{const j=JSON.parse(localStorage.town);S={...S,...(j.state||j)};base={...base,...j.base}}catch(e){}
+  await sync();loaded=true}
+function save(){clearTimeout(timer);timer=setTimeout(sync,250)}
+function archive(key,i){const[item]=S[key].splice(i,1);S.archive.push({key,item});save()}
+function log(type,text){S.log.push({type,text,by:NAMES[me],date:today()});save()}
+function bump(n=1){const o=S.friend/25|0;S.friend+=n;S.coins++;if((S.friend/25|0)>o){S.coins+=10;alert(`💖 Friendship level up! Level ${S.friend/25|0} (+10 coins)`)}save();draw()}
+
+// ---------- town ----------
+const PLACES=[["Ramen Shop","🍜",ramen],["Cinema","🎬",cinema],["Cat Café","🐱",cafe],["7-Eleven","🏪",seven],["Post Office","📮",post],["Haunted House","👻",haunted],
+["Arcade","🕹",arcade],["Karaoke","🎤",karaoke],["Bakery","🎂",bakery],["Photo Booth","📸",booth],["Rooftop","🌌",roof],["Thrift Shop","👗",thrift],
+["Bookstore","📚",books],["Plant Shop","🌱",plant],["Bus Stop","🚌",bus],["Noticeboard","📰",board],[NAMES[0]+"'s Apt","🏠",()=>apt(0)],[NAMES[1]+"'s Apt","🏡",()=>apt(1)]];
+PLACES.forEach((p,i)=>{if(i<16){p[3]=p[2];p[2]=()=>openPlace(i)}});
+const rect=i=>{const w=W/6|0;return[i%6*w+12,50+(i/6|0)*160,w-24,85]};
+function near(){const[x,y]=S.pos[me];let best=null;
+  PLACES.forEach((p,i)=>{const[bx,by,bw,bh]=rect(i);if(x>=bx-20&&x<=bx+bw+20&&y>=by-20&&y<=by+bh+20){const d=Math.abs(x-bx-bw/2)+Math.abs(y-by-bh/2);if(!best||d<best[0])best=[d,p]}});
+  return best&&best[1]}
+function enter(){const p=near();if(p)p[2]()}
+function swap(){me=1-me;try{localStorage.townme=me}catch(e){}draw()}
+function move(k){const[dx,dy]={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]}[k]||[0,0];
+  const p=S.pos[me];p[0]=Math.max(15,Math.min(W-15,p[0]+dx*14));p[1]=Math.max(40,Math.min(H-40,p[1]+dy*14));save();draw()}
+function lampclick(){if(++lamp>=5){lamp=0;S.coins+=20;save();alert("🔦 Secret door!\n"+SECRET+"\n(+20 coins)")}}
+// ---------- town graphics ----------
+const BLD=[["#fff1e0","#c0392b","#e74c3c"],["#5a4a7a","#2d2145","#8e44ad"],["#ffd9e6","#e75480","#ff8fb3"],["#ffffff","#2e8b57","#ff7f0e"],["#d6e6ff","#2f5fa8","#4a8fe7"],["#7a6a8a","#2b2236","#7d3c98"],
+["#c9f5ee","#16a085","#1abc9c"],["#ffd1f0","#a2207f","#e056b6"],["#fdebc8","#8d5524","#d98e04"],["#fff3a8","#d4a017","#f1c40f"],["#cfd8ff","#1a237e","#3f51b5"],["#d5f0e8","#00796b","#26a69a"],
+["#e7d3bd","#5d4037","#8d6e63"],["#e1f5d0","#388e3c","#66bb6a"],["#e8e8e8","#607d8b","#90a4ae"],["#f5deb3","#6d4c41","#a1887f"],["#e8a598","#8b3a2f","#c0504d"],["#a9bcd0","#34495e","#5d7fa3"]];
+const LAMPY=553,TREES=[],POPS=[],D=[null,null],MV=[0,0];
+const newCoin=()=>({x:30+Math.random()*(W-60),y:45+Math.random()*(H-90)}),COINS=Array.from({length:6},newCoin);
+for(let r=0;r<3;r++)for(let k=1;k<6;k++)TREES.push([k*150,128+160*r,.9+(k*7+r*3)%4/10]);
+[[30,560],[250,545],[500,545],[760,585],[815,545]].forEach(t=>TREES.push([...t,1.1]));
+const rr=(x,y,w,h,r,f)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=f;c.fill()};
+const glow=(x,y,r,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,200,100,${a})`);g.addColorStop(1,"rgba(255,200,100,0)");c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)};
+function car(x,y,col,d){rr(x-22,y,44,14,5,col);rr(x-12,y-7,24,9,4,col);c.fillStyle="#cfe9ff";c.fillRect(x-9,y-5,8,6);c.fillRect(x+1,y-5,8,6);
+  c.fillStyle="#111";c.beginPath();c.arc(x-12,y+14,4,0,7);c.arc(x+12,y+14,4,0,7);c.fill();c.fillStyle="#fff7a0";c.fillRect(x+(d>0?20:-22),y+4,3,4)}
+function tree(x,y,s,T){const sw=Math.sin(T+x)*1.5;c.fillStyle="#0002";c.beginPath();c.ellipse(x,y+16,14*s,5,0,0,7);c.fill();c.fillStyle="#6d4c41";c.fillRect(x-3,y,6,16);
+  [["#2e7d32",0,-6,17],["#388e3c",-7,0,12],["#43a047",7,-1,12],["#66bb6a",-3,-12,8]].forEach(([f,dx,dy,r])=>{c.fillStyle=f;c.beginPath();c.arc(x+dx*s+sw,y+dy*s,r*s,0,7);c.fill()})}
+function lampPost(x,y){c.fillStyle="#2c3e50";c.fillRect(x-2,y-34,4,34);c.fillStyle="#ffe9a0";c.beginPath();c.arc(x,y-37,6,0,7);c.fill();c.strokeStyle="#2c3e50";c.lineWidth=2;c.stroke()}
+function ground(T){c.fillStyle="#6fbf4a";c.fillRect(0,0,W,H);c.fillStyle="#62b03f";for(let i=0;i<300;i++)c.fillRect(i*73%W,i*131%H,3,6);
+  for(let r=0;r<3;r++){const y=135+160*r;c.fillStyle="#ddd8cb";c.fillRect(0,y,W,60);c.fillStyle="#4a4d52";c.fillRect(0,y+25,W,30);
+    c.fillStyle="#f5d76e";for(let x=0;x<W;x+=50)c.fillRect(x+10,y+39,26,3);c.fillStyle="#fff";for(let x=380;x<460;x+=14)c.fillRect(x,y+25,8,30);
+    car((T*50+r*300)%(W+160)-80,y+27,["#e74c3c","#3498db","#f1c40f"][r],1);car(W+80-(T*38+r*200)%(W+160),y+41,["#9b59b6","#2ecc71","#ecf0f1"][r],-1)}}
+function park(T){const cols=["#ff6fa5","#fff","#ffd54f","#b388ff","#ff8a65"];for(let i=0;i<45;i++){c.fillStyle=cols[i%5];c.beginPath();c.arc(i*97%W,528+i*53%88,2.5,0,7);c.fill()}
+  c.fillStyle="#3d8fd1";c.beginPath();c.ellipse(130,575,85,34,0,0,7);c.fill();c.strokeStyle="#9fd3ff";c.lineWidth=2;
+  for(let k=0;k<3;k++){c.globalAlpha=.5;c.beginPath();c.ellipse(130+Math.sin(T+k)*20,569+k*6,18+k*8,3+k,0,0,7);c.stroke()}c.globalAlpha=1;
+  c.fillStyle="#2e9e5b";c.beginPath();c.arc(90,580,7,0,7);c.arc(175,566,6,0,7);c.fill();c.font="20px sans-serif";c.textAlign="center";c.fillText("🦆",130+Math.sin(T*.5)*50,572);
+  c.fillStyle="#cfc9bb";c.beginPath();c.arc(360,575,52,0,7);c.fill();c.fillStyle="#9aa";c.beginPath();c.arc(360,575,36,0,7);c.fill();c.fillStyle="#8fc8ee";c.beginPath();c.arc(360,575,31,0,7);c.fill();
+  c.fillStyle="#fffc";for(let k=0;k<14;k++){const a=k/14*6.283,t=(T*1.5+k*.17)%1;c.beginPath();c.arc(360+Math.cos(a)*t*26,575-Math.sin(t*3.14)*36+Math.sin(a)*t*8,2.2,0,7);c.fill()}
+  [[240,606],[480,606]].forEach(([x,y])=>{rr(x,y,52,9,3,"#8d6e63");c.fillStyle="#5d4037";c.fillRect(x+4,y+9,4,6);c.fillRect(x+44,y+9,4,6)});
+  c.fillStyle="#6d4c41";c.fillRect(560,568,6,40);c.fillRect(714,568,6,40);rr(548,540,184,44,8,"#c8935a");c.strokeStyle="#6d4c41";c.lineWidth=3;c.strokeRect(551,543,178,38);
+  c.fillStyle="#3e2723";c.font="10px sans-serif";c.fillText("Welcome to",640,556);c.font="bold 16px sans-serif";c.fillText(NAMES[0]+" ♥ "+NAMES[1],640,575)}
+function bld(i,p,lit,T,hot,WL){const[x,y,w,h]=rect(i),[wl,rf,aw]=BLD[i],cx=x+w/2;
+  c.fillStyle="#0003";c.fillRect(x+5,y+h-3,w,9);c.fillStyle=wl;c.fillRect(x,y,w,h);
+  if(i>15){c.fillStyle="#0001";for(let b=y+6;b<y+h;b+=9)c.fillRect(x,b,w,1)}
+  c.fillStyle=rf;c.beginPath();c.moveTo(x-7,y+5);c.lineTo(x+12,y-18);c.lineTo(x+w-12,y-18);c.lineTo(x+w+7,y+5);c.closePath();c.fill();c.fillStyle="#fff2";c.fillRect(x+6,y-9,w-12,1);c.fillRect(x+2,y-2,w-4,1);c.fillStyle="#0003";c.fillRect(x-7,y+3,w+14,3);
+  [x+10,x+w-36].forEach(wx=>{const wy=y+12;c.fillStyle=lit?"#ffe27a":"#a9dcf5";c.fillRect(wx,wy,26,22);c.strokeStyle="#fff";c.lineWidth=2;c.strokeRect(wx,wy,26,22);
+    c.beginPath();c.moveTo(wx+13,wy);c.lineTo(wx+13,wy+22);c.moveTo(wx,wy+11);c.lineTo(wx+26,wy+11);c.stroke();WL.push([wx,wy])});
+  c.fillStyle="#fff";c.beginPath();c.arc(cx,y+23,17,0,7);c.fill();c.strokeStyle=rf;c.lineWidth=3;c.stroke();c.font="22px sans-serif";c.textAlign="center";c.fillStyle="#000";c.fillText(p[1],cx,y+31);
+  rr(cx-12,y+h-32,24,32,[12,12,0,0],"#6d4c41");c.fillStyle="#ffd54f";c.fillRect(cx+5,y+h-16,3,3);
+  for(let s=0;s<8;s++){c.fillStyle=s%2?"#fff":aw;c.fillRect(cx-32+s*8,y+h-44,8,11);c.beginPath();c.arc(cx-28+s*8,y+h-33,4,0,3.14);c.fill()}
+  c.font="bold 11px sans-serif";const tw=c.measureText(p[0]).width;rr(cx-tw/2-7,y+h+4,tw+14,16,8,"#fffd");c.fillStyle="#222";c.fillText(p[0],cx,y+h+16);
+  if(i==0||i==8){c.fillStyle="#8d4b3a";c.fillRect(x+w-30,y-30,12,16);for(let k=0;k<3;k++){c.globalAlpha=.55-k*.15;c.fillStyle="#fff";c.beginPath();c.arc(x+w-24+Math.sin(T*2+k)*4,y-36-(T*20+k*14)%40,4+k*2,0,7);c.fill()}c.globalAlpha=1}
+  if(i==1)for(let k=0;k<9;k++){c.fillStyle=(Math.floor(T*3)+k)%2?"#fff":"#ffd54f";c.beginPath();c.arc(x-4+k*(w+8)/8,y+1,2.5,0,7);c.fill()}
+  if(i==5){c.font="16px sans-serif";c.fillText("🦇",x+30+Math.sin(T)*50,y-24+Math.sin(T*3)*6)}
+  if(i>15){c.fillStyle="#0005";c.fillRect(x+8,y+38,w-16,3);c.font="12px sans-serif";c.fillText("🌸 🌼 🌷",cx,y+50)}
+  if(hot){c.strokeStyle="#ffd700";c.lineWidth=3;c.strokeRect(x-2,y-2,w+4,h+4);const by=y-50+Math.sin(T*5)*3;rr(cx-30,by,60,20,10,"#fff");c.fillStyle="#222";c.font="bold 11px sans-serif";c.fillText("Press E",cx,by+14)}}
+function person(p,x,y,T,mv,isMe){const sw=mv?Math.sin(T*16)*4:0,sh=["#16161c","#ff8fc3"][p],hair=["#2a1a14","#6b4226"][p];
+  c.fillStyle="#0003";c.beginPath();c.ellipse(x,y+25,11,4,0,0,7);c.fill();
+  if(isMe){c.strokeStyle="#ffd700";c.lineWidth=2;c.beginPath();c.ellipse(x,y+25,15,6,0,0,7);c.stroke()}
+  y+=mv?-Math.abs(Math.sin(T*16))*2:0;if(p==0){c.fillStyle=hair;c.fillRect(x-10,y-10,20,26)}
+  c.fillStyle=["#0b0b0f","#f58cb8"][p];c.fillRect(x-6,y+14,5,10+sw);c.fillRect(x+1,y+14,5,10-sw);rr(x-9,y,18,17,5,sh);
+  c.fillStyle="#ffd9b3";c.fillRect(x-12,y+3,3,9);c.fillRect(x+9,y+3,3,9);c.beginPath();c.arc(x,y-9,9,0,7);c.fill();
+  c.fillStyle=hair;c.beginPath();c.arc(x,y-11,9.5,Math.PI,0);c.fill();if(p==1){c.beginPath();c.arc(x+7,y-19,4,0,7);c.fill()}
+  c.fillStyle="#222";c.fillRect(x-4,y-9,2,3);c.fillRect(x+2,y-9,2,3);c.fillStyle="#ff9aa2";c.fillRect(x-6,y-5,3,2);c.fillRect(x+3,y-5,3,2);
+  c.font="18px sans-serif";c.textAlign="center";c.fillStyle="#000";c.fillText(S.hat[p],x,y-18);
+  c.font="bold 11px sans-serif";const w=c.measureText(NAMES[p]).width;rr(x-w/2-6,y+30,w+12,15,7,isMe?"#ffd700":"#fffc");c.fillStyle="#222";c.fillText(NAMES[p],x,y+41)}
+function draw(T=performance.now()/1000){
+  const hr=new Date().getHours(),night=hr>=19||hr<6,lit=night||hr>=17,n=near(),WL=[],LP=[];
+  ground(T);park(T);PLACES.forEach((p,i)=>bld(i,p,lit,T,n===p,WL));TREES.forEach(t=>tree(...t,T));
+  for(let r=0;r<3;r++)[150,450,750].forEach(x=>{lampPost(x+8,149+160*r);LP.push([x+8,112+160*r])});
+  lampPost(870,590);c.fillStyle="#ffd54f";c.beginPath();c.arc(870,553,8,0,7);c.fill();LP.push([870,553]);
+  const[mx,my]=S.pos[me];COINS.forEach((k,i)=>{if(Math.hypot(k.x-mx,k.y-my)<22){COINS[i]=newCoin();S.coins++;save();POPS.push({x:k.x,y:k.y,t:T})}
+    const by=k.y+Math.sin(T*4+i)*3;c.fillStyle="#ffd54f";c.beginPath();c.arc(k.x,by,8,0,7);c.fill();c.strokeStyle="#e0a800";c.lineWidth=2;c.stroke();c.fillStyle="#fff";c.font="bold 10px sans-serif";c.textAlign="center";c.fillText("★",k.x,by+4)});
+  S.cats.slice(0,4).forEach((k,i)=>{c.font="18px sans-serif";c.textAlign="center";c.fillText("🐈",(T*(10+i*3)*(i%2?1:-1)+i*300+W*4)%(W+60)-30,150+160*(i%3))});
+  [0,1].forEach(p=>{if(!D[p])D[p]=[...S.pos[p]];const dx=S.pos[p][0]-D[p][0],dy=S.pos[p][1]-D[p][1];MV[p]=Math.hypot(dx,dy)>1.5;D[p][0]+=dx*.25;D[p][1]+=dy*.25});
+  [0,1].sort((a,b)=>D[a][1]-D[b][1]).forEach(p=>person(p,D[p][0],D[p][1],T,MV[p],p==me));
+  if(!night)for(let k=0;k<3;k++){c.fillStyle="rgba(0,0,0,.07)";c.beginPath();c.ellipse((T*10+k*320)%(W+400)-200,110+k*190,120,40,0,0,7);c.fill()}
+  if(lit){c.fillStyle=night?"rgba(10,14,60,.5)":"rgba(255,130,50,.16)";c.fillRect(0,0,W,H);c.globalCompositeOperation="lighter";
+    LP.forEach(([x,y])=>glow(x,y,70,.45));WL.forEach(([x,y])=>glow(x+13,y+11,34,.4));c.globalCompositeOperation="source-over";
+    WL.forEach(([x,y])=>{c.fillStyle="rgba(255,233,138,.9)";c.fillRect(x+1,y+1,24,20)})}
+  for(let k=0;k<12;k++){const x=k*173%W+Math.sin(T*.7+k*2)*30,y=520+k*61%90+Math.cos(T*.9+k)*14;
+    if(night){c.fillStyle=`rgba(255,240,120,${.5+.5*Math.sin(T*3+k)})`;c.beginPath();c.arc(x,y,2.5,0,7);c.fill()}else if(k<5){c.font="14px sans-serif";c.fillText("🦋",x,y-10)}}
+  POPS.forEach((o,i)=>{const a=T-o.t;if(a>1){POPS.splice(i,1);return}c.globalAlpha=1-a;c.fillStyle="#fff";c.font="bold 14px sans-serif";c.fillText("+1 🪙",o.x,o.y-a*30);c.globalAlpha=1});
+  const f=S.friend;rr(8,6,590,28,14,"#000a");c.textAlign="left";c.font="bold 13px sans-serif";c.fillStyle="#fff";c.fillText(`💖 Lv ${f/25|0}`,20,25);
+  rr(78,13,100,12,6,"#fff3");rr(78,13,Math.max(6,100*(f%25)/25),12,6,"#ff6fa5");c.fillStyle="#fff";
+  c.fillText(`🪙 ${S.coins}    🧍 ${NAMES[me]}    📋 ${QUESTS().filter(x=>x[1]).length}/3    ${n?"➜ press E: "+n[0]:"walk up to a building"}`,190,25);
+  rr(W-262,6,254,28,14,"#000a");c.textAlign="right";c.font="12px sans-serif";c.fillText("arrows/WASD · E enter · Tab switch",W-18,25)}
+function loop(){draw();requestAnimationFrame(loop)}
+
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  if(Math.hypot(x-(W-30),y-553)<18)return lampclick();
+  PLACES.forEach((p,i)=>{const[bx,by,bw,bh]=rect(i);if(x>bx&&x<bx+bw&&y>by&&y<by+bh&&near()===p)p[2]()})};
+addEventListener("keydown",e=>{if($("modal").style.display==="flex"||$("house").style.display==="flex"||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  const k=e.key.length==1?e.key.toLowerCase():e.key;
+  if(k==="Tab"){e.preventDefault();swap()}else if(k==="e"||k==="Enter")enter();else if(k==="m")openMenu();else if(k.startsWith("Arrow")||"wasd".includes(k)){e.preventDefault();move(k)}});
+function daily(){if(S.gift!==today()){const g=rnd(GIFTS);S.gift=today();S.coins+=g[1];save();alert(`🎁 Daily gift: ${g[0]} (+${g[1]} coins)`)}}
+
+// ---------- modal + generic shared list ----------
+function openBox(html){stopCam();$("box").innerHTML=`<button class="x" onclick="closeBox()">✖</button>`+html;$("modal").style.display="flex";return $("box")}
+function closeBox(){stopCam();$("modal").style.display="none";$("box").innerHTML=""}
+function lp(title,key,fields,show,make,extra=[]){
+  openBox(`<h2>${title}</h2><div id="lst"></div>${fields.map(f=>`<input id="f_${f}" placeholder="${f}">`).join("")}<div class="bar"><button id="add">➕ Add</button><button id="rm">🗑 Remove</button></div><div class="bar" id="ex"></div>`);
+  let sel=null;const L=$("lst"),at=()=>S[key].findIndex(x=>x.id===sel);
+  const ref=()=>{L.innerHTML=S[key].map(x=>`<div class="row${x.id===sel?" sel":""}" data-i="${x.id}">${esc(show(x))}${x.date?` <span class="small">· ${x.date}</span>`:""}</div>`).reverse().join("")||"<i>nothing yet</i>"};
+  L.onclick=e=>{const r=e.target.closest(".row");if(r){sel=r.dataset.i;ref()}};
+  $("add").onclick=()=>{const v={};fields.forEach(f=>v[f]=$("f_"+f).value.trim());if(!Object.values(v).some(Boolean))return;
+    v.by=NAMES[me];make&&make(v);S[key].push(v);stamp(S);fields.forEach(f=>$("f_"+f).value="");bump();ref()};
+  $("rm").onclick=()=>{const i=at();if(i>=0){archive(key,i);sel=null;ref()}};
+  extra.forEach(([lbl,fn])=>{const b=document.createElement("button");b.textContent=lbl;b.onclick=()=>{const i=at();fn(i>=0?i:null);stamp(S);save();ref()};$("ex").append(b)});
+  ref()}
+
+// ---------- places ----------
+function ramen(){lp("🍜 Ramen Shop – write what you feel","ramen",["feeling"],r=>`🍜 ${r.name} (${r.tags}) – ${r.by}`,
+  v=>{v.d=today();v.name=`${rnd(ADJ)} ${rnd(MOODS)} ${rnd(BROTHS)}`;v.tags=`${rnd(TAGS)}, ${Math.random()*4|0} tears`},
+  [["📖 Read",i=>i!=null&&alert(S.ramen[i].name+"\n\n"+S.ramen[i].feeling)]])}
+function cinema(){lp("🎬 Cinema – horror watchlist","movies",["title","scare"],m=>`${m.watched?"✅":"⬜"} ${m.title}  👻 ${m.scare||"?"}/10  (${m.by})`,null,
+  [["✔ Watched",i=>{if(i!=null){const m=S.movies[i];m.watched=!m.watched;m.watchedOn=m.watched?today():""}}],
+   ["🎲 Pick for us",()=>{const l=S.movies.filter(m=>!m.watched);alert(l.length?"Tonight we watch: "+rnd(l).title:"Add some movies first!")}]])}
+function cafe(){const cx=()=>({breed:rnd(BREEDS),mood:rnd(CATMOOD),born:today()});
+  const age=k=>Math.floor((new Date(today())-new Date(k.born||today()))/864e5);
+  lp("🐱 Cat Café – adopt & name","cats",["name"],k=>`🐱 ${k.name} the ${k.breed} – ${k.mood} (day ${age(k)})`,v=>Object.assign(v,cx()),
+  [["🎲 Random silly cat",()=>S.cats.push({name:`${rnd(CATA)} ${rnd(CATB)} ${rnd(CATC)}`,by:NAMES[me],...cx()})],["🍣 Feed",i=>{if(i!=null)S.cats[i].mood=rnd(CATMOOD)}]])}
+function seven(){lp("🏪 7-Eleven – discover & invent snacks","snacks",["name"],x=>`${x.kind=="made"?"🧪":"🍬"} ${x.name}${x.slogan?` – “${x.slogan}”`:""} (${x.by})`,null,
+  [["🔍 Discover",()=>{S.snacks.push({name:rnd(SNACKS),kind:"found",by:NAMES[me]});bump()}],
+   ["🎲 Create",()=>{const ing=[...INGR].sort(()=>Math.random()-.5).slice(0,3);
+     const nm=prompt(`Today's random ingredients:\n${ing.join(", ")}\n\nName your creation:`);
+     if(nm){const sl=rnd(SLOGANS);S.snacks.push({name:nm,kind:"made",slogan:sl,ing,by:NAMES[me]});bump();alert(`╔═ ${nm.toUpperCase()} ═╗\n${ing.join(", ")}\n“${sl}”`)}}]])}
+function post(){const lk=l=>l.unlock>today()&&!TEST_MODE;
+  lp("📮 Post Office – unlock date = YYYY-MM-DD","letters",["letter","unlock"],l=>`${lk(l)?"🔒":"💌"} from ${l.by} – opens ${l.unlock}`,
+  v=>{if(!/^\d{4}-\d\d-\d\d$/.test(v.unlock))v.unlock=today()},
+  [["📬 Open",i=>{if(i==null)return;const l=S.letters[i];lk(l)?alert("🔒 Opens on "+l.unlock):openBox(`<h2>💌 From ${esc(l.by)}</h2><div style="white-space:pre-wrap;line-height:1.5">${esc(l.letter)}</div><button onclick="post()">⬅ Back</button>`)}]])}
+function haunted(){openBox(`<h2>👻 Haunted House</h2><p id="sc"></p><button id="dr">🚪 Open the next door</button><p>Scream = +1 · Stay brave = +3</p>`);
+  const sc=()=>$("sc").textContent=`Bravery  ${NAMES[0]}: ${S.bravery[0]}   ${NAMES[1]}: ${S.bravery[1]}`;
+  $("dr").onclick=()=>{if(Math.random()<.4){const f=document.createElement("div");f.id="boo";f.textContent="BOO!!! 😱";document.body.append(f);
+    setTimeout(()=>{f.remove();const y=confirm("Be honest: did you scream?");S.bravery[me]+=y?1:3;log("haunt",y?"screamed 😱":"stayed brave 💪");bump();sc()},900)}
+    else alert(rnd(["Creeeak… nothing here.","A black cat stares at you. 🐈‍⬛","A cold breeze…","Wet footprints lead nowhere."]))};sc()}
+function arcade(){openBox(`<h2>🕹 Arcade – Claw Machine</h2><div id="pl" style="font-size:28px"></div><p id="out"></p><button id="go">Play claw (5 🪙)</button>`);
+  const sh=()=>$("pl").textContent=S.plush.join(" ")||"(no plushies yet)";
+  $("go").onclick=()=>{if(S.coins<5)return $("out").textContent="Not enough coins 🪙";S.coins-=5;
+    if(Math.random()<.45){const p=rnd(PLUSH);S.plush.push(p);$("out").textContent=`You got ${p}!`}else $("out").textContent="So close… the claw let go 😭";bump();sh()};sh()}
+function karaoke(){lp("🎤 Karaoke – our songs","songs",["song","artist"],x=>`🎤 ${x.song} – ${x.artist||""} (${x.by})`,null,
+  [["🎲 Pick",()=>alert(S.songs.length?"🎤 Sing: "+rnd(S.songs).song:"Add songs!")]])}
+function bakery(){openBox(`<h2>🎂 Bakery – a candle for every year</h2><canvas id="ck" width="420" height="220"></canvas><div class="bar"><button id="ac">➕ Add a candle</button><button id="lt">🔥 Light the candles</button></div>`);
+  const k=$("ck").getContext("2d");let lit=false;
+  const d=()=>{k.clearRect(0,0,420,220);k.fillStyle="#f9c6d8";k.fillRect(60,130,300,80);k.fillStyle="#fff";k.fillRect(60,110,300,25);const n=S.candles;
+    for(let i=0;i<n;i++){const x=n>1?75+i*270/(n-1):210;k.fillStyle="#6cf";k.fillRect(x-3,85,6,25);if(lit){k.fillStyle="orange";k.beginPath();k.arc(x,78,5,0,7);k.fill()}}
+    k.fillStyle="#000";k.textAlign="center";k.fillText(`${n} candle(s) of friendship 💕`,210,175)};
+  $("ac").onclick=()=>{if(S.candles<20){S.candles++;bump();d()}};
+  $("lt").onclick=()=>{if(TEST_MODE||today()>=BIRTHDAY){lit=true;d();surprise()}else alert("Come back on "+BIRTHDAY+" 🎂")};d()}
+function surprise(){openBox(`<h2>🎉 HAPPY 20th BIRTHDAY! 🎉</h2><canvas id="fw" width="520" height="220" style="background:#000;max-width:100%"></canvas><div style="white-space:pre-wrap;line-height:1.5;margin:14px 0">${esc(LETTER)}</div><h3>20 reasons you're my bestie</h3><ol>${REASONS.map(r=>`<li>${esc(r)}</li>`).join("")}</ol>`);
+  const k=$("fw").getContext("2d");let n=0;const iv=setInterval(()=>{if(!$("fw"))return clearInterval(iv);if(++n%8==0)k.clearRect(0,0,520,220);
+    const x=40+Math.random()*440,y=30+Math.random()*160;k.strokeStyle=rnd(["#ff4d6d","#ffd166","#06d6a0","#4cc9f0","#fff"]);k.lineWidth=2;
+    for(let a=0;a<14;a++){k.beginPath();k.moveTo(x,y);k.lineTo(x+40*Math.cos(a*.45),y+40*Math.sin(a*.45));k.stroke()}},300)}
+// ---------- photo booth (real webcam) ----------
+let camStream=null;
+function stopCam(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function crop(src,w,h,mirror){const c2=document.createElement("canvas");c2.width=240;c2.height=180;const x=c2.getContext("2d");let sw=w,sh=w*3/4;if(sh>h){sh=h;sw=h*4/3}
+  if(mirror){x.translate(240,0);x.scale(-1,1)}x.drawImage(src,(w-sw)/2,(h-sh)/2,sw,sh,0,0,240,180);return c2}
+function strip(fr,cap){const n=fr.length,c2=document.createElement("canvas");c2.width=260;c2.height=n*190+66;const x=c2.getContext("2d");
+  x.fillStyle="#ffd6e0";x.fillRect(0,0,260,c2.height);
+  fr.forEach((f,i)=>{x.drawImage(f,10,10+i*190);x.font="30px sans-serif";x.textAlign="left";x.fillText(rnd(STICK),i%2?200:14,i%2?46+i*190:172+i*190)});
+  x.textAlign="center";x.fillStyle="#6d2a45";x.font="bold 15px sans-serif";x.fillText(cap||NAMES[0]+" & "+NAMES[1],130,n*190+30);
+  x.font="11px sans-serif";x.fillText("Our Little Town · "+today(),130,n*190+52);return c2}
+const phSrc=p=>p.file?"/photos/"+p.file:p.data;
+async function booth(){
+  openBox(`<h2>📸 Photo Booth</h2><div id="cam" style="position:relative"><video id="vid" autoplay playsinline muted style="width:100%;border-radius:10px;background:#000;transform:scaleX(-1)"></video><div id="cnt" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 90px sans-serif;color:#fff;text-shadow:0 2px 8px #000;border-radius:10px"></div></div><input id="cap" placeholder="caption (optional)"><div class="bar"><button id="go">📸 Take 4 photos</button><button id="upb">📁 Use my own photos</button><input id="up" type="file" accept="image/*" multiple hidden></div><p id="msg"></p><div id="pv"></div><h3>Our photo strips</h3><div id="gal" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px"></div>`);
+  const v=$("vid");
+  const gal=()=>{$("gal").innerHTML=S.photos.map((p,i)=>phSrc(p)?`<div style="text-align:center"><img data-i="${i}" src="${phSrc(p)}" style="width:100%;border-radius:6px;cursor:pointer"><div style="font-size:11px">${esc(p.caption||"")} · ${esc(p.by)}</div></div>`:`<div style="font-size:12px">📸 ${esc(p.caption||"")} ${esc(p.strip||"")}</div>`).join("")||"<i>no photos yet</i>"};
+  $("gal").onclick=e=>{if(e.target.dataset.i!=null)viewPhoto(+e.target.dataset.i)};
+  const save=async c2=>{const blob=await new Promise(r=>c2.toBlob(r,"image/jpeg",.88)),e={caption:$("cap").value.trim(),by:NAMES[me],date:today()};
+    try{const r=await fetch("/api/photo",{method:"POST",body:blob});if(!r.ok)throw 0;e.file=(await r.json()).file}catch(_){e.data=c2.toDataURL("image/jpeg",.8)}
+    S.photos.push(e);bump();$("pv").innerHTML="";$("msg").textContent="Saved to your album! 💖";gal()};
+  const preview=c2=>{$("pv").innerHTML=`<img src="${c2.toDataURL("image/jpeg",.9)}" style="height:300px;display:block;margin:8px auto;border-radius:6px"><div class="bar"><button id="sv">💾 Save to our album</button><button id="rt">🔁 Retake</button></div>`;
+    $("sv").onclick=()=>{$("sv").disabled=true;save(c2)};$("rt").onclick=()=>{$("pv").innerHTML=""}};
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280}},audio:false});v.srcObject=camStream}
+  catch(e){$("msg").textContent="Camera not available ("+(window.isSecureContext?"permission blocked?":"browsers only allow it on localhost or https")+") – use your own photos instead.";$("cam").style.display=$("go").style.display="none"}
+  $("go").onclick=async()=>{if(!v.videoWidth){$("msg").textContent="Camera is still starting…";return}
+    $("go").disabled=true;$("pv").innerHTML="";const fr=[];
+    for(let i=0;i<4;i++){for(let n=3;n>0;n--){if(!$("vid"))return;$("cnt").textContent=n;await wait(800)}
+      if(!$("vid"))return;$("cnt").textContent="";$("cnt").style.background="#fff";setTimeout(()=>{if($("cnt"))$("cnt").style.background=""},150);
+      fr.push(crop(v,v.videoWidth,v.videoHeight,true));$("msg").textContent=`Photo ${i+1}/4 ✨`;await wait(600)}
+    $("go").disabled=false;preview(strip(fr,$("cap").value.trim()))};
+  $("upb").onclick=()=>$("up").click();
+  $("up").onchange=async e=>{const fs=[...e.target.files].slice(0,4);if(!fs.length)return;const fr=[];
+    for(const f of fs){const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=URL.createObjectURL(f)});fr.push(crop(im,im.width,im.height,false))}
+    preview(strip(fr,$("cap").value.trim()))};
+  gal()}
+function viewPhoto(i){const p=S.photos[i],s=phSrc(p);
+  openBox(`<h2>📸 ${esc(p.caption||"Photo strip")}</h2><img src="${s}" style="max-width:100%;max-height:60vh;display:block;margin:auto;border-radius:8px"><p>${esc(p.by)} · ${esc(p.date||"")}</p><div class="bar"><a href="${s}" download="our-photo-strip.jpg"><button>⬇ Download</button></a><button id="dl">🗑 Delete</button><button onclick="booth()">⬅ Back</button></div>`);
+  $("dl").onclick=()=>{if(confirm("Delete this photo strip?")){archive("photos",i);booth()}}}
+const mem=m=>typeof m=="string"?{t:m,d:""}:m;
+const nice=d=>new Date(d+"T00:00").toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"});
+function ago(d){const days=Math.round((new Date(today())-new Date(d))/864e5);if(!days)return"today";const f=days<0,n=Math.abs(days),y=Math.floor(n/365),m=Math.floor(n%365/30),
+  t=y?`${y} year${y>1?"s":""}${m?` ${m} month${m>1?"s":""}`:""}`:m?`${m} month${m>1?"s":""}`:`${n} day${n>1?"s":""}`;return f?`in ${t}`:`${t} ago`}
+function delMem(i){if(confirm("Remove this memory star?")){archive("memories",i);roof()}}
+function roof(view){const hr=new Date().getHours(),n=hr>=19||hr<6,r=(i,k)=>(Math.sin(i*97.3+k*13.7)*1e4%1+1)%1,ms=S.memories.map(mem);
+  openBox(`<h2>🌌 Rooftop – our memory stars</h2><div class="bar"><button class="${view?"alt":""}" onclick="roof()">🌠 Sky</button><button class="${view?"":"alt"}" onclick="roof('t')">📅 Timeline</button></div><div id="sky" style="position:relative;height:250px;border-radius:8px;overflow:auto;background:${n?"#0b1030":"#7fc8ff"}"></div><div id="md" style="min-height:44px;padding:6px 2px"></div><input id="mem" placeholder="a memory / inside joke"><label class="small">📅 When did it happen? (optional)</label><input id="mdate" type="date"><button id="ad">⭐ Hang a new star</button>`);
+  const info=i=>{const m=ms[i];$("md").innerHTML=`<b>✨ ${esc(m.t)}</b>${m.d?`<br>📅 ${nice(m.d)} · ${ago(m.d)}`:""} <button style="font-size:12px;padding:2px 8px" onclick="delMem(${i})">🗑</button>`};
+  if(view){const sk=$("sky");sk.style.background="#fff";sk.style.padding="6px";sk.style.color="#222";
+    sk.innerHTML=ms.map((m,i)=>[m,i]).sort((a,b)=>(a[0].d||"9999")<(b[0].d||"9999")?-1:1).map(([m,i])=>`<div class="row" onclick="roof();">📅 <b>${m.d?nice(m.d):"sometime"}</b>${m.d?` <span class="small">(${ago(m.d)})</span>`:""}<br>${esc(m.t)}</div>`).join("")||"<i>no memories yet</i>"}
+  else ms.forEach((m,i)=>{const s=document.createElement("span");s.textContent="⭐";s.style.left=r(i,1)*92+"%";s.style.top=r(i,2)*82+"%";s.onclick=()=>info(i);$("sky").append(s)});
+  $("ad").onclick=()=>{const v=$("mem").value.trim();if(v){S.memories.push({t:v,d:$("mdate").value});bump();roof(view)}}}
+function thrift(){openBox(`<h2>👗 Thrift Shop</h2><div id="lst"></div><div class="bar"><button id="by">Buy</button><button id="wr">Wear</button></div>`);let sel=-1;
+  const ref=()=>$("lst").innerHTML=SHOP.map(([e,n,p],i)=>`<div class="row${i==sel?" sel":""}" data-i="${i}">${e} ${n} – ${p}🪙 ${S.owned[me].includes(e)?"(owned)":""}</div>`).join("");
+  $("lst").onclick=e=>{const r=e.target.closest(".row");if(r){sel=+r.dataset.i;ref()}};
+  $("by").onclick=()=>{if(sel<0)return;const[e,,p]=SHOP[sel];if(S.owned[me].includes(e))return alert("Already yours!");if(S.coins<p)return alert("Not enough coins 🪙");S.coins-=p;S.owned[me].push(e);bump();ref()};
+  $("wr").onclick=()=>{if(sel>=0&&S.owned[me].includes(SHOP[sel][0])){S.hat[me]=SHOP[sel][0];save();draw()}};ref()}
+function books(){lp("📚 Bookstore","books",["title","rating","note"],b=>`📖 ${b.title} – ${b.rating||"?"}/5 – ${b.note||""} (${b.by})`)}
+function plant(){openBox(`<h2>🌱 Plant Shop – water on different days!</h2><div id="pl" style="font-size:64px"></div><p id="info"></p><button id="w">💧 Water</button>`);
+  const sh=()=>{const n=Object.values(S.water).filter(v=>v.includes(0)&&v.includes(1)).length,who=(S.water[today()]||[]).map(i=>NAMES[i]).join(", ")||"nobody yet";
+    $("pl").textContent=PLANT[Math.min(n,PLANT.length-1)];$("info").textContent=`Days you BOTH watered: ${n} · Watered today: ${who}`};
+  $("w").onclick=()=>{const w=S.water[today()]=S.water[today()]||[];if(w.includes(me))return $("info").textContent="You already watered today 💧 – wait for your friend!";w.push(me);bump(2);sh()};sh()}
+function bus(){lp("🚌 Bus Stop – places we'll go (date = YYYY-MM-DD)","trips",["place","date"],x=>{
+  const d=Math.round((new Date(x.date)-new Date(today()))/864e5);return `🚌 ${x.place} – ${isNaN(d)?"(add date)":`in ${d} days`} (${x.by})`})}
+function board(){lp("📰 Town Noticeboard – fake local news","news",["headline"],x=>`📰 ${x.headline} – ${x.by}`)}
+// ---------- cozy houses (own page: sleep for points, decorate) ----------
+const WALLS=[["#ffe3ee","hearts"],["#e3f1ff","stripes"],["#e8f7e4","dots"],["#fff3d6","plain"],["#efe3ff","stars"],["#ffe0d2","stripes"]];
+const FLOORS=[["#d9a066","#c78d52"],["#ecdcc4","#d8c3a5"],["#b8c4d0","#a5b2c0"],["#f4b8c9","#e5a3b7"]];
+const DECOR=[["🖼","Picture",6],["🪴","Plant",5],["🧸","Teddy",6],["🕯","Candle",4],["📚","Books",5],["🌸","Flowers",4],["🎀","Bow",3],["🐈","Cat",12],["🪞","Mirror",8],["⭐","Star",5],["🎧","Headphones",6],["🍜","Ramen",5],["🦀","Crab",9],["🕰","Clock",7],["🎞","Film",8],["🧿","Charm",4]];
+const CL=["#16161c","#ff8fc3"],LG=["#0b0b0f","#f58cb8"],SLEEPCAP=40;
+let HW=-1,PL=-1,hs={},hdrag=null,hraf=0;
+const hc=$("hc"),nowT=()=>performance.now()/1000;
+const R=(g,x,y,w,h,r,f)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=f;g.fill()};
+const toast=m=>{hs.msg=m;hs.mt=nowT()+2.6};
+const HOT=[{x:80,y:385,w:175,h:70,ax:172,f:sleepToggle},{x:262,y:350,w:56,h:95,ax:290,f:()=>{hs.lights=!hs.lights}},{x:545,y:365,w:72,h:80,ax:540,f:()=>{hs.tv=!hs.tv}},
+  {x:640,y:300,w:62,h:145,ax:672,f:()=>toast("🧊 You grabbed "+rnd(SNACKS)+"!")},{x:380,y:380,w:145,h:68,ax:452,f:()=>toast("So cozy 🛋💕")}];
+function sleepToggle(){hs.sleep=!hs.sleep;
+  if(hs.sleep){hs.next=nowT()+3;hs.tv=false;toast(HW==me?"Sweet dreams 💤 – you earn points while you sleep":"Sweet dreams in "+NAMES[HW]+"'s bed 💤💕")}else{hs.x=hs.tx=272;hs.y=hs.ty=470;toast("Good morning ☀️")}}
+function sleepBtn(){if(hs.sleep)return sleepToggle();hs.tx=172;hs.ty=470;hs.act=sleepToggle}
+function award(){const z=S.zz[me];if(z.day!==today()){z.day=today();z.n=0}
+  if(z.n>=SLEEPCAP){toast("Fully rested for today 😴 (max "+SLEEPCAP+" points)");return}z.n++;bump(1);toast("💤 +1 point")}
+function openHouse(w){PL=-1;HW=w;hs={x:450,y:470,tx:450,ty:470,face:1,mv:false,lights:true,tv:false,sleep:false,msg:"",mt:0,act:null};
+  $("house").style.display="flex";$("ht").textContent=`🏠 ${S.apt[w]} – ${NAMES[w]}'s home`;hPanel("decor");
+  if(w!=me){bump();toast("Visiting "+NAMES[w]+" 💕")}else toast("Welcome home! Tap the bed to sleep 💤");cancelAnimationFrame(hraf);hloop()}
+function closeHouse(){HW=-1;PL=-1;cancelAnimationFrame(hraf);$("house").style.display="none"}
+function hloop(){hdraw();if(HW>=0||PL>=0)hraf=requestAnimationFrame(hloop)}
+function apt(w){openHouse(w)}
+function hSet(k,i){if(HW==me){S.house[me][k]=i;save();hPanel("style")}}
+function hAdd(e,p){if(HW!=me)return;const have=S.owned[me].includes(e)||S.plush.includes(e)||!p;
+  if(!have){if(S.coins<p)return toast("Not enough coins 🪙 – sleep, play and collect ⭐");S.coins-=p;S.owned[me].push(e)}
+  S.house[me].items.push({e,x:380+Math.random()*200|0,y:300+Math.random()*80|0});save();hPanel("decor")}
+function hRename(){const n=prompt("Name your home:");if(n){S.apt[HW]=n;save();$("ht").textContent=`🏠 ${n} – ${NAMES[HW]}'s home`}}
+function hPanel(tab){const own=HW==me,H0=S.house[HW];
+  let h=`<div class="chips">${[["decor","🛋 Decorate"],["style","🎨 Walls & floor"],["note","📝 Door note"]].map(([k,l])=>`<button class="${k==tab?"":"alt"}" onclick="hPanel('${k}')">${l}</button>`).join("")}</div><div class="chips" style="margin-top:8px">`;
+  if(tab=="note")h+=`<p style="width:100%">📝 Door note: <b>${esc(S.notes[HW]||"(empty)")}</b></p><input id="nt" placeholder="write a note" style="flex:1;padding:8px"><button onclick="leaveNote()">Leave / replace</button>${own?'<button onclick="hRename()">Rename home</button>':""}`;
+  else if(!own)h+=`<i>You're visiting ${esc(NAMES[HW])}'s home 💕 Only she can decorate – but you can nap in her bed 💤 and leave a door note!</i>`;
+  else if(tab=="style")h+=WALLS.map((w,i)=>`<span class="sw" style="background:${w[0]}" onclick="hSet('wall',${i})">${i==H0.wall?"✔":""}</span>`).join("")+" &nbsp; "+FLOORS.map((f,i)=>`<span class="sw" style="background:${f[0]}" onclick="hSet('floor',${i})">${i==H0.floor?"✔":""}</span>`).join("");
+  else{const inv=[...new Set([...S.owned[me],...S.plush])].filter(e=>!DECOR.some(d=>d[0]==e)).map(e=>[e,"yours",0]);
+    h+=[...DECOR,...inv].map(([e,n,p])=>{const have=S.owned[me].includes(e)||S.plush.includes(e)||!p;return `<button class="chip" onclick="hAdd('${e}',${p})">${e} <small>${have?"place":p+"🪙"}</small></button>`}).join("")+`<p class="small" style="width:100%">Drag items to move them · double-click or drop on the grass to remove</p>`}
+  $("hpanel").innerHTML=h+"</div>"}
+function wallp(g,x,y,w,h,[col,pat]){g.fillStyle=col;g.fillRect(x,y,w,h);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle="#ffffff99";g.textAlign="center";
+  for(let i=x;i<x+w;i+=32)for(let j=y;j<y+h;j+=30){const o=(j-y)/30%2?16:0;if(pat=="stripes"){if(j==y)g.fillRect(i,y,14,h)}else if(pat=="dots"){g.beginPath();g.arc(i+o,j+8,3,0,7);g.fill()}
+    else if(pat=="hearts"){g.font="13px sans-serif";g.fillText("♥",i+o,j+14)}else if(pat=="stars"){g.font="12px sans-serif";g.fillText("✦",i+o,j+14)}}g.restore()}
+function hpAv(g,p,x,y,f,mv,T){const sw=mv?Math.sin(T*14)*4:0,hair=["#2a1a14","#6b4226"][p];
+  g.save();g.translate(x,y);g.fillStyle="#0003";g.beginPath();g.ellipse(0,0,22,7,0,0,7);g.fill();
+  g.translate(0,mv?-Math.abs(Math.sin(T*14))*3:0);g.scale(f*1.7,1.7);g.translate(0,-24);
+  if(p==0){g.fillStyle=hair;g.fillRect(-10,-10,20,26)}
+  g.fillStyle=LG[p];g.fillRect(-6,14,5,10+sw);g.fillRect(1,14,5,10-sw);R(g,-9,0,18,17,5,CL[p]);g.fillStyle="#ffffff55";g.fillRect(-5,0,10,3);
+  g.fillStyle="#ffd9b3";g.fillRect(-12,3,3,9);g.fillRect(9,3,3,9);g.beginPath();g.arc(0,-9,9,0,7);g.fill();
+  g.fillStyle=hair;g.beginPath();g.arc(0,-11,9.5,Math.PI,0);g.fill();if(p==1){g.beginPath();g.arc(7,-19,4,0,7);g.fill()}
+  g.fillStyle="#222";g.fillRect(-4,-9,2,3);g.fillRect(2,-9,2,3);g.fillStyle="#ff9aa2";g.fillRect(-6,-5,3,2);g.fillRect(3,-5,3,2);g.restore();
+  g.textAlign="center";g.font="bold 12px sans-serif";const w=g.measureText(NAMES[p]).width;R(g,x-w/2-7,y+10,w+14,17,8,"#fffd");g.fillStyle="#222";g.fillText(NAMES[p],x,y+23);g.font="26px sans-serif";g.fillText(S.hat[p],x,y-70)}
+function hdraw(){if(PL>=0)return pdraw();if(HW<0)return;const g=hc.getContext("2d"),T=nowT(),hr=new Date().getHours(),night=hr>=19||hr<6,Hs=S.house[HW],a=hs,dark=!a.lights||a.sleep;
+  if(!a.sleep){const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);a.mv=d>2;if(d>2){a.x+=dx/d*Math.min(d,3.4);a.y+=dy/d*Math.min(d,3.4);if(Math.abs(dx)>1)a.face=dx<0?-1:1}else if(a.act){const f=a.act;a.act=null;f()}}
+  else if(T>a.next){a.next=T+3;award()}
+  g.textAlign="center";const sk=g.createLinearGradient(0,0,0,560);sk.addColorStop(0,night?"#0b1030":"#8fd3ff");sk.addColorStop(1,night?"#2a3566":"#eaf7ff");g.fillStyle=sk;g.fillRect(0,0,900,560);
+  if(night){g.fillStyle="#fff";for(let i=0;i<40;i++){g.globalAlpha=.4+.6*Math.abs(Math.sin(T+i));g.fillRect(i*97%900,i*53%150,2,2)}g.globalAlpha=1;g.font="34px sans-serif";g.fillText("🌙",820,60)}
+  else{g.font="34px sans-serif";g.fillText("☀️",60,60);g.fillStyle="#fff";[[120,70],[420,40],[700,90]].forEach(([x,y],i)=>{const cx=(x+T*8+i*200)%1000-50;g.beginPath();g.arc(cx,y,18,0,7);g.arc(cx+20,y+4,22,0,7);g.arc(cx+42,y,16,0,7);g.fill()})}
+  g.fillStyle="#6fbf4a";g.fillRect(0,505,900,55);g.fillStyle="#a0523d";g.fillRect(690,60,40,80);g.fillStyle="#f1e4d6";g.fillRect(684,54,52,10);
+  for(let k=0;k<3;k++){g.globalAlpha=.6-k*.15;g.fillStyle="#fff";g.beginPath();g.arc(710+Math.sin(T+k)*6,45-(T*14+k*14)%42,7+k*2,0,7);g.fill()}g.globalAlpha=1;
+  g.save();g.beginPath();g.moveTo(10,178);g.lineTo(450,32);g.lineTo(890,178);g.closePath();g.fillStyle="#d4607a";g.fill();g.clip();
+  for(let y=40;y<180;y+=18){g.fillStyle=(y/18|0)%2?"#0000001c":"#ffffff18";g.fillRect(0,y,900,18)}g.restore();R(g,0,172,900,12,6,"#a8435c");
+  R(g,350,96,200,38,12,"#fff4e0");g.fillStyle="#6d2a45";g.font="bold 15px sans-serif";g.fillText("🏠 "+S.apt[HW],450,121);
+  g.fillStyle="#f6e7d8";g.fillRect(40,178,820,330);wallp(g,60,190,780,250,WALLS[Hs.wall]);
+  const fl=FLOORS[Hs.floor];g.fillStyle=fl[0];g.fillRect(60,440,780,62);g.fillStyle=fl[1];for(let x=60;x<840;x+=52)g.fillRect(x,440,2,62);g.fillRect(60,470,780,2);g.fillStyle="#fff";g.fillRect(60,432,780,8);
+  [340,620].forEach(x=>{g.fillStyle="#f6e7d8";g.fillRect(x-5,190,10,150);R(g,x-26,330,52,14,4,"#e7d2bd")});
+  const win=(x,y,w,h)=>{g.fillStyle="#fff";g.fillRect(x-6,y-6,w+12,h+12);const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,night?"#141c4a":"#9bd8ff");q.addColorStop(1,night?"#26346e":"#dff3ff");g.fillStyle=q;g.fillRect(x,y,w,h);
+    g.fillStyle=night?"#1f5a35":"#7ccf5b";g.fillRect(x,y+h-12,w,12);if(night){g.fillStyle="#fff";g.fillRect(x+10,y+8,2,2);g.fillRect(x+w-20,y+16,2,2)}
+    g.fillStyle="#fff";g.fillRect(x+w/2-2,y,4,h);g.fillRect(x,y+h/2-2,w,4);g.fillStyle="#ffb3cc";
+    g.beginPath();g.moveTo(x-8,y-8);g.quadraticCurveTo(x+16,y+h/2,x-8,y+h+8);g.fill();g.beginPath();g.moveTo(x+w+8,y-8);g.quadraticCurveTo(x+w-16,y+h/2,x+w+8,y+h+8);g.fill();
+    R(g,x-10,y+h+6,w+20,6,3,"#c9a37a");g.font="22px sans-serif";g.fillText("🌷",x+w/2,y+h+4)};
+  win(130,225,100,90);win(395,225,90,90);win(730,205,85,55);
+  [200,480,730].forEach(x=>{g.strokeStyle="#555";g.lineWidth=2;g.beginPath();g.moveTo(x,190);g.lineTo(x,214);g.stroke();g.fillStyle="#ffe9a0";g.beginPath();g.arc(x,218,9,Math.PI,0);g.fill();g.fillRect(x-9,218,18,3)});
+  R(g,78,360,16,88,4,"#8d5a3b");R(g,246,400,12,48,3,"#8d5a3b");R(g,92,410,158,30,6,"#fff");R(g,98,392,50,20,10,"#fff6fb");
+  if(a.sleep){const hh=["#2a1a14","#6b4226"][me];g.fillStyle=hh;if(me==0){g.beginPath();g.ellipse(112,400,26,11,0,0,7);g.fill()}
+    g.fillStyle="#ffd9b3";g.beginPath();g.arc(124,396,12,0,7);g.fill();g.fillStyle=hh;g.beginPath();g.arc(124,394,12.5,Math.PI,0);g.fill();if(me==1){g.beginPath();g.arc(118,383,5,0,7);g.fill()}
+    g.strokeStyle="#222";g.lineWidth=1.5;g.beginPath();g.arc(120,397,2.5,0,Math.PI);g.stroke();g.beginPath();g.arc(129,397,2.5,0,Math.PI);g.stroke();g.fillStyle="#ff9aa2";g.fillRect(114,402,5,3);g.fillRect(130,402,5,3)}
+  R(g,150,404,100,38,[10,10,3,3],"#ff9fc2");g.fillStyle="#ffffff88";[170,195,220].forEach(x=>{g.beginPath();g.arc(x,424,4,0,7);g.fill()});
+  if(a.sleep){g.fillStyle="#ff9fc2";g.beginPath();g.ellipse(190,404,38,11,0,Math.PI,0);g.fill()}
+  R(g,262,402,56,43,4,"#a9744f");g.fillStyle="#8d5a3b";g.fillRect(266,424,48,2);g.fillStyle="#6d4a35";g.fillRect(286,412,4,4);
+  g.fillStyle="#6d4a35";g.fillRect(284,386,6,16);g.fillStyle=dark?"#bba86a":"#ffe08a";g.beginPath();g.moveTo(270,362);g.lineTo(304,362);g.lineTo(310,388);g.lineTo(264,388);g.fill();
+  g.fillStyle="#ffc9dc";g.beginPath();g.ellipse(480,466,125,17,0,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=3;g.setLineDash([6,6]);g.stroke();g.setLineDash([]);
+  R(g,385,378,138,70,[14,14,4,4],"#b86fa3");R(g,400,400,108,40,8,"#cf8bbd");R(g,372,396,26,52,10,"#a35d8f");R(g,512,396,26,52,10,"#a35d8f");R(g,408,382,40,26,8,"#ffd6e6");R(g,458,382,40,26,8,"#fff1a8");
+  g.fillStyle="#6b4a3a";g.fillRect(384,448,8,8);g.fillRect(516,448,8,8);R(g,548,425,70,22,4,"#a9744f");R(g,548,368,70,52,6,"#222");
+  if(a.tv){const tg=g.createLinearGradient(552,372,614,416);tg.addColorStop(0,`hsl(${T*60%360},80%,60%)`);tg.addColorStop(1,`hsl(${(T*60+120)%360},80%,60%)`);g.fillStyle=tg}else g.fillStyle="#3b3f4a";g.fillRect(553,373,60,42);
+  R(g,520,212,56,46,4,"#fff");g.font="30px sans-serif";g.fillText("💗",548,246);
+  R(g,640,300,62,142,6,"#eef2f4");g.fillStyle="#cfd6da";g.fillRect(640,360,62,3);g.fillStyle="#9aa";g.fillRect(692,320,4,28);g.fillRect(692,372,4,30);
+  ["#ff6fa5","#ffd54f","#66ccff"].forEach((cl,i)=>{g.fillStyle=cl;g.fillRect(648+i*14,310+i*4,10,10)});
+  R(g,712,284,126,50,4,"#a8e0d0");R(g,712,392,126,48,3,"#a8e0d0");g.fillStyle="#7fc8b5";g.fillRect(774,284,2,50);g.fillRect(774,392,2,48);R(g,708,384,134,10,3,"#f4f4f4");
+  R(g,740,364,36,22,4,"#555");for(let k=0;k<3;k++){g.globalAlpha=.5-k*.12;g.fillStyle="#fff";g.beginPath();g.arc(758+Math.sin(T*2+k)*5,356-(T*18+k*12)%36,5+k,0,7);g.fill()}g.globalAlpha=1;g.font="22px sans-serif";g.fillText("🍜",810,382);
+  g.font="38px sans-serif";Hs.items.forEach((o,i)=>{if(i===hdrag){g.fillStyle="#ffffff66";g.beginPath();g.arc(o.x,o.y,24,0,7);g.fill()}g.fillText(o.e,o.x,o.y+12)});
+  if(hdrag!=null){g.font="bold 13px sans-serif";g.fillStyle="#2b6a1f";g.fillText("🗑 drop here to remove",450,535)}
+  if(!a.sleep)hpAv(g,me,a.x,a.y,a.face||1,a.mv,T);
+  const dk=dark?(night?.62:.5):(night?.18:0);if(dk){g.fillStyle=`rgba(10,10,45,${dk})`;g.fillRect(60,190,780,312)}
+  const gl=(x,y,r,al,c="255,200,110")=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${c},${al})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r)};
+  g.globalCompositeOperation="lighter";if(!dark){[200,480,730].forEach(x=>gl(x,225,150,.2));gl(287,380,110,.3)}if(a.tv)gl(583,395,120,.35,"120,160,255");g.globalCompositeOperation="source-over";
+  if(a.sleep){g.fillStyle="#fff";g.font="bold 22px sans-serif";for(let k=0;k<3;k++){const q=(T*.7+k/3)%1;g.globalAlpha=1-q;g.fillText("z",140+q*40+k*10,372-q*60)}g.globalAlpha=1}
+  if(T<a.mt){g.font="bold 15px sans-serif";const w=g.measureText(a.msg).width;R(g,450-w/2-14,516,w+28,30,15,"#000c");g.fillStyle="#fff";g.fillText(a.msg,450,536)}
+  const z=S.zz[me];$("hstat").textContent=`🪙 ${S.coins}   💤 ${z.day===today()?z.n:0}/${SLEEPCAP} today`;$("hsb").style.display="";$("hsb").textContent=a.sleep?"⏰ Wake up":"😴 Sleep"}
+function hpos(e){const r=hc.getBoundingClientRect();return[(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*560/r.height]}
+hc.onpointerdown=e=>{if(PL>=0)return pclick(e);if(HW<0)return;const[x,y]=hpos(e),its=S.house[HW].items;
+  if(HW==me)for(let i=its.length-1;i>=0;i--)if(Math.hypot(its[i].x-x,its[i].y-y)<24){hdrag=i;hc.setPointerCapture(e.pointerId);return}
+  const t=HOT.find(o=>x>o.x&&x<o.x+o.w&&y>o.y&&y<o.y+o.h);
+  if(t&&!hs.sleep){hs.tx=t.ax;hs.ty=470;hs.act=t.f}else if(t)t.f();else if(y>400&&!hs.sleep){hs.tx=Math.max(90,Math.min(830,x));hs.ty=Math.max(458,Math.min(492,y));hs.act=null}};
+hc.onpointermove=e=>{if(hdrag==null)return;const[x,y]=hpos(e),o=S.house[HW].items[hdrag];o.x=Math.max(70,Math.min(830,x));o.y=Math.max(200,Math.min(525,y))};
+hc.onpointerup=()=>{if(hdrag==null)return;const its=S.house[HW].items;if(its[hdrag].y>500)its.splice(hdrag,1);hdrag=null;save()};
+hc.ondblclick=e=>{if(HW!=me)return;const[x,y]=hpos(e),its=S.house[HW].items;for(let i=its.length-1;i>=0;i--)if(Math.hypot(its[i].x-x,its[i].y-y)<24){its.splice(i,1);save();return}};
+addEventListener("keydown",e=>{const mo=$("modal").style.display==="flex";if(HW<0&&PL<0)return;
+  if(e.key==="Escape"){mo?closeBox():closeHouse();return}
+  if(mo||PL<0||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const k=e.key.length==1?e.key.toLowerCase():e.key,a=hs;
+  if(k==="e"||k==="Enter"){const q=ROOMS[PL][3].findIndex(s=>Math.abs(a.x-s.ax)<s.w/2+40);if(q>=0)goSpot(q)}
+  else if(k.startsWith("Arrow")||"wasd".includes(k)){e.preventDefault();const[dx,dy]={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]}[k];a.act=null;a.tx=Math.max(100,Math.min(830,a.tx+dx*50));a.ty=Math.max(458,Math.min(492,a.ty+dy*14))}});
+
+// ---------- place pages (every shop is its own walkable room) ----------
+const SP=(x,y,w,h,e,l,c,f)=>({x,y,w,h,e,l,c,f,ax:x+w/2});
+const ROOMS=[
+ [["#ffe2c6","dots"],["#8d5a3b","#7a4a2e"],[["e","🏮",150,120,50],["e","🏮",450,110,50],["e","🏮",750,120,50],["r",320,150,260,44,"#c0392b",8],["t","RAMEN  ラーメン",450,181,24,"#fff"],["e","🍶",640,350,34],["e","🪑",360,452,38],["e","🪑",450,452,38],["e","🪑",540,452,38]],
+  [SP(300,360,300,80,"🍜","Ramen counter – tell us how you feel","#b5651d")],""],
+ [["#3b2a5c","plain"],["#6b1f33","#561829"],[["r",230,90,440,200,"#111",10],["e","💺",170,400,44],["e","💺",250,400,44],["e","💺",330,400,44],["e","💺",570,400,44],["e","💺",650,400,44]],
+  [SP(710,350,150,90,"🎟","Ticket desk – horror watchlist","#8e44ad"),SP(450,365,100,75,"🍿","Popcorn!","#f1c40f",()=>toast("🍿 Crunch crunch… best seat in the house!"))],"screen"],
+ [["#ffe3ee","hearts"],["#e9d8c0","#d8c3a5"],[["e","🪴",110,330,56],["e","🧶",230,430,34],["e","🛋",300,385,80],["r",390,110,120,100,"#9bd8ff",8],["e","🐾",450,300,40]],
+  [SP(560,350,280,90,"🍰","Café counter – adopt a cat","#e75480")],"cats"],
+ [["#f7f7f7","plain"],["#cfd8dc","#b0bec5"],[["r",100,100,380,10,"#8d6e63",3],["t","🍫🍬🍪🍿🥨🍘🍡",290,98,34,"#000"],["r",100,190,380,10,"#8d6e63",3],["t","🍜🍙🍱🥟🍤🍢",290,188,34,"#000"],["r",100,280,380,10,"#8d6e63",3],["t","🥤🧃🥛🍶🧋🍵",290,278,34,"#000"],["r",560,100,300,230,"#cfe8ff",10],["t","🥤 🧃 🥛 🧋 🍦",710,170,30,"#000"],["t","🧊 🍦 🍨 🍧 🍫",710,240,30,"#000"]],
+  [SP(560,370,300,70,"🏪","7-Eleven counter – discover & create snacks","#ff7f0e")],""],
+ [["#dbe9ff","plain"],["#b8c4d0","#a5b2c0"],[["g",120,90,10,4,64,56,"#8da9d6"],["e","📬",800,330,56],["e","📦",150,410,44],["e","✉️",260,415,36]],
+  [SP(360,370,220,70,"📮","Post counter – letters that unlock later","#2f5fa8")],""],
+ [["#2b2236","stars"],["#3b2f4a","#2f2540"],[["e","🕸",70,100,70],["e","🕸",830,100,70],["e","🕯",170,410,40],["e","🕯",730,410,40],["e","💀",260,300,40],["e","🎃",640,400,46],["e","👻",700,200,60]],
+  [SP(390,230,120,210,"🚪","Mystery door – dare to enter?","#4a2c5a")],"bats"],
+ [["#1a1040","stars"],["#22204d","#2a2860"],[["r",110,230,90,210,"#ff2d95",8],["r",215,230,90,210,"#2de2ff",8],["r",120,250,70,60,"#000",4],["r",225,250,70,60,"#000",4],["e","👾",155,295,34],["e","🕹",250,295,34],["r",580,230,90,210,"#7dff2d",8],["r",590,250,70,60,"#000",4],["e","🏓",625,295,34]],
+  [SP(700,210,150,230,"🧸","Claw machine – 5 🪙","#ffb300")],"neon"],
+ [["#3a1d4f","hearts"],["#2a1538","#341a47"],[["e","🪩",450,110,70],["r",250,380,400,60,"#6d2a8a",10],["e","🔊",200,395,56],["e","🔊",700,395,56],["e","🎶",330,260,40],["e","🎵",580,260,40]],
+  [SP(300,330,300,110,"🎤","Karaoke stage – our songs","#c2185b")],"lights"],
+ [["#fff3d6","dots"],["#f1d9b5","#e6c99b"],[["t","🥐🍞🥖🥨🧁🍩🥯",450,160,38,"#000"],["r",80,170,740,10,"#a9744f",4],["e","☕",120,400,40],["e","🧁",770,110,40],["e","🍰",130,110,40]],
+  [SP(250,330,400,110,"🎂","Cake counter – a candle for every year","#e75480"),SP(690,350,110,90,"🥖","Fresh bread!","#d98e04",()=>toast("🥖 Still warm!"))],""],
+ [["#ffe0d2","stripes"],["#d9a066","#c78d52"],[["t","SMILE! 📸",450,110,34,"#6d2a45"],["e","💡",250,200,40],["e","💡",650,200,40],["e","🪞",140,380,50],["e","🎞",760,380,50]],
+  [SP(340,170,220,270,"📸","Photo booth – take 4 photos","#7d3c98")],""],
+ [["#0b1030","stars"],["#4a4d52","#3d4044"],[["t","💡 💡 💡 💡 💡 💡 💡 💡",450,100,28,"#fff"],["t","🏙 🏢 🏬 🏙 🏢 🏬 🏙",450,360,60,"#fff"],["e","🪑",240,455,40],["e","🪴",770,420,50]],
+  [SP(560,320,120,120,"🔭","Telescope – hang a memory star","#546e7a")],"night"],
+ [["#d5f0e8","plain"],["#e9d8c0","#d8c3a5"],[["r",100,250,280,8,"#8d6e63",3],["t","👗👚👕🧥👖🧣",240,250,36,"#000"],["r",520,250,280,8,"#8d6e63",3],["t","🎩🧢👑🕶🎀👒",660,250,36,"#000"],["e","👜",120,400,40],["e","👠",780,410,36]],
+  [SP(380,350,140,90,"🪞","Try-on mirror – buy & wear","#26a69a")],""],
+ [["#e7d3bd","plain"],["#8d6e63","#7b5e57"],[["r",90,114,720,10,"#5d4037",3],["t","📕📗📘📙📚📖📕📗📘📙📚📖📕",450,110,34,"#000"],["r",90,194,720,10,"#5d4037",3],["t","📚📖📕📗📘📙📚📖📕📗📘📙📚",450,190,34,"#000"],["r",90,274,720,10,"#5d4037",3],["t","📙📘📗📕📖📚📙📘📗📕📖📚📙",450,270,34,"#000"],["e","🕯",700,400,36]],
+  [SP(330,360,240,80,"📖","Reading desk – our book list","#6d4c41")],""],
+ [["#e1f5d0","plain"],["#a1887f","#8d6e63"],[["r",100,150,700,10,"#795548",3],["t","🌵🪴🌿🌱🌷🌻🌺🍀🪴🌿",450,148,38,"#000"],["r",100,270,700,10,"#795548",3],["t","🌴🪴🌾🌱🌼🌹🪻🌿🌵🪴",450,268,38,"#000"],["e","🪣",140,410,40]],
+  [SP(350,350,200,90,"🌱","Counter – water our plant","#388e3c")],""],
+ [["#bfe6ff","plain"],["#6b6b70","#5a5a60"],[["e","☁️",200,130,70],["e","☁️",740,110,60],["r",140,250,300,14,"#607d8b",4],["r",150,264,8,150,"#607d8b",2],["r",422,264,8,150,"#607d8b",2],["r",160,370,260,14,"#8d6e63",4],["r",170,384,12,50,"#5d4037",2],["r",398,384,12,50,"#5d4037",2],["r",625,156,10,285,"#455a64",3]],
+  [SP(580,100,100,56,"🚏","Bus stop sign – places we'll go","#1976d2")],"bus"],
+ [["#f5deb3","plain"],["#8d5a3b","#7a4a2e"],[["r",150,70,600,290,"#c8935a",14],["g",180,100,5,3,112,86,"#fff3a8"],["e","📌",235,118,22],["e","📌",575,118,22],["e","📌",235,296,22]],
+  [SP(350,375,200,65,"📰","Town board – fake local news","#a0522d")],""]];
+function goSpot(k){const s=ROOMS[PL][3][k];hs.tx=s.ax;hs.ty=470;hs.act=s.f||(()=>PLACES[PL][3]())}
+function openPlace(i){PL=i;HW=-1;hs={x:130,y:470,tx:130,ty:470,face:1,mv:false,msg:"",mt:0,act:null};
+  $("house").style.display="flex";$("ht").textContent=`${PLACES[i][1]} ${PLACES[i][0]}`;
+  $("hpanel").innerHTML=`<div class="chips">${ROOMS[i][3].map((s,k)=>`<button class="chip" onclick="goSpot(${k})" style="font-size:15px">${s.e} ${esc(s.l)}</button>`).join("")}</div><p class="small">Arrow keys or tap the floor to walk · press E or tap a counter · tap EXIT to leave</p>`;
+  toast("Welcome to "+PLACES[i][0]+"!");cancelAnimationFrame(hraf);hloop()}
+function pclick(e){const[x,y]=hpos(e),a=hs,sp=ROOMS[PL][3];
+  if(x<95&&y>270&&y<445){a.tx=60;a.ty=470;a.act=closeHouse;return}
+  const k=sp.findIndex(o=>x>o.x&&x<o.x+o.w&&y>o.y-30&&y<o.y+o.h);
+  if(k>=0)goSpot(k);else if(y>430){a.tx=Math.max(110,Math.min(830,x));a.ty=Math.max(458,Math.min(492,y));a.act=null}}
+function pdraw(){const g=hc.getContext("2d"),T=nowT(),a=hs,[nm,em]=PLACES[PL],[wl,fl,pr,sp,fx]=ROOMS[PL];
+  const d=Math.hypot(a.tx-a.x,a.ty-a.y);a.mv=d>2;if(d>2){const dx=a.tx-a.x;a.x+=dx/d*Math.min(d,3.6);a.y+=(a.ty-a.y)/d*Math.min(d,3.6);if(Math.abs(dx)>1)a.face=dx<0?-1:1}else if(a.act){const f=a.act;a.act=null;f()}
+  g.textAlign="center";wallp(g,0,0,900,440,wl);g.fillStyle="#0002";g.fillRect(0,0,900,26);
+  g.fillStyle=fl[0];g.fillRect(0,440,900,120);g.fillStyle=fl[1];for(let x=0;x<900;x+=60)g.fillRect(x,440,2,120);g.fillRect(0,490,900,2);g.fillStyle="#ffffffaa";g.fillRect(0,432,900,8);
+  R(g,10,300,80,140,[40,40,0,0],"#6d4c41");g.fillStyle="#ffd54f";g.fillRect(70,370,6,6);R(g,20,278,60,20,6,"#2e7d32");g.fillStyle="#fff";g.font="bold 13px sans-serif";g.fillText("EXIT",50,293);
+  pr.forEach(p=>{if(p[0]=="e"){g.font=p[4]+"px sans-serif";g.fillText(p[1],p[2],p[3]+p[4]/3)}else if(p[0]=="t"){g.font="bold "+p[4]+"px sans-serif";g.fillStyle=p[5];g.fillText(p[1],p[2],p[3])}
+    else if(p[0]=="r")R(g,p[1],p[2],p[3],p[4],p[6]||6,p[5]);else for(let c2=0;c2<p[3];c2++)for(let r2=0;r2<p[4];r2++)R(g,p[1]+c2*p[5],p[2]+r2*p[6],p[5]-8,p[6]-8,4,p[7])});
+  if(fx=="screen"){const q=g.createLinearGradient(240,100,660,280);q.addColorStop(0,`hsl(${T*30%360},60%,35%)`);q.addColorStop(1,`hsl(${(T*30+140)%360},60%,25%)`);g.fillStyle=q;g.fillRect(238,98,424,184);g.fillStyle="#fff";g.font="bold 30px sans-serif";g.fillText("NOW SHOWING 😱",450,200)}
+  if(fx=="neon")for(let k=0;k<3;k++){g.strokeStyle=`hsl(${(T*80+k*120)%360},100%,60%)`;g.lineWidth=4;g.strokeRect(14+k*10,40+k*10,872-k*20,390-k*20)}
+  if(fx=="lights")for(let k=0;k<5;k++){g.fillStyle=`hsla(${k*70+T*50},90%,60%,.18)`;g.beginPath();g.moveTo(450,120);g.lineTo(450+(k-2)*230+Math.sin(T+k)*60,440);g.lineTo(450+(k-2)*230+110+Math.sin(T+k)*60,440);g.fill()}
+  if(fx=="cats")S.cats.slice(0,6).forEach((k,i)=>{g.font="30px sans-serif";g.fillText(i%2?"🐈":"🐱",(T*(14+i*5)*(i%2?1:-1)+i*260+9000)%960-30,505+i%3*14)});
+  if(fx=="bus"){g.font="110px sans-serif";g.fillText("🚌",(T*70)%1100-100,425)}
+  if(fx=="bats"){g.font="26px sans-serif";[0,1,2].forEach(k=>g.fillText("🦇",450+Math.sin(T*.8+k*2)*380,100+k*40+Math.sin(T*3+k)*14))}
+  if(fx=="night"){g.fillStyle="#fff";for(let i=0;i<40;i++){g.globalAlpha=.3+.7*Math.abs(Math.sin(T+i));g.fillRect(i*97%900,40+i*53%200,2,2)}g.globalAlpha=1;g.font="60px sans-serif";g.fillText("🌙",790,110)}
+  g.font="bold 12px sans-serif";sp.forEach(s=>{const nr=Math.abs(a.x-s.ax)<s.w/2+40&&a.y>440,bob=nr?Math.sin(T*4)*3:0;R(g,s.x,s.y,s.w,s.h,10,s.c);g.fillStyle="#ffffff44";g.fillRect(s.x+4,s.y+4,s.w-8,8);
+    const fs=Math.min(s.h-20,52);g.font=fs+"px sans-serif";g.fillStyle="#000";g.fillText(s.e,s.x+s.w/2,s.y+fs+2);if(nr){g.strokeStyle="#ffd700";g.lineWidth=4;g.strokeRect(s.x-3,s.y-3,s.w+6,s.h+6)}
+    g.font="bold 12px sans-serif";const w=g.measureText(s.l).width;R(g,s.x+s.w/2-w/2-8,s.y-30+bob,w+16,22,11,nr?"#ffd700":"#fffe");g.fillStyle="#222";g.fillText(s.l,s.x+s.w/2,s.y-15+bob)});
+  g.font="bold 18px sans-serif";const bw=g.measureText(em+" "+nm).width;R(g,450-bw/2-16,30,bw+32,32,16,"#fffe");g.fillStyle="#6d2a45";g.fillText(em+" "+nm,450,53);
+  hpAv(g,me,a.x,a.y,a.face||1,a.mv,T);
+  if(T<a.mt){g.font="bold 15px sans-serif";const w=g.measureText(a.msg).width;R(g,450-w/2-14,516,w+28,30,15,"#000c");g.fillStyle="#fff";g.fillText(a.msg,450,536)}
+  $("hstat").textContent="🪙 "+S.coins;$("hsb").style.display="none"}
+
+// ---------- easy access: who am I, teleport menu, visit the neighbour ----------
+function askWho(){openBox(`<h2>👋 Who's playing?</h2><p>Pick once – this device will remember.</p><div class="chips">${NAMES.map((n,i)=>`<button class="chip" style="font-size:18px" onclick="setMe(${i})">${i?"🌸":"🖤"} I'm ${esc(n)}</button>`).join("")}</div>`)}
+function setMe(i){me=i;try{localStorage.townme=i}catch(e){}closeBox();draw();begin()}
+function openMenu(){openBox(`<h2>🧭 Go anywhere</h2><p class="small">You are ${esc(NAMES[me])}. Tap a place to go straight in.</p><div class="chips">${PLACES.map((p,i)=>`<button class="chip" style="font-size:15px" onclick="goPlace(${i})">${p[1]} ${esc(p[0])}${i==16+me?" (your home)":i>15?" (visit 💕)":""}</button>`).join("")}</div>`)}
+function goPlace(i){closeBox();if(HW>=0||PL>=0)closeHouse();PLACES[i][2]()}
+function visitOther(){if(hs.sleep)return toast("Wake up first 😴");openHouse(HW==me?1-me:me)}
+const _openHouse=openHouse;openHouse=function(w){_openHouse(w);$("hvis").style.display="";$("hvis").textContent=w==me?"➡ Visit "+NAMES[1-me]+"'s home":"🏠 Back to my home"};
+const _openPlace=openPlace;openPlace=function(i){_openPlace(i);$("hvis").style.display="none"};
+
+// ---------- welcome tour, birthday morning, daily quests ----------
+const TOURS=()=>[["👋 Welcome to Our Little Town","A little world just for the two of you – every shop, home and star is shared. Walk with the arrow keys, tap the buildings, or press 🧭 Places to jump anywhere."],
+ me==BDAY?["💌 A letter is waiting","Visit the Post Office 📮 – there's a letter for you, and it unlocks on "+nice(BIRTHDAY)+". You can also write each other letters that open on any date you choose."]
+  :["💌 Her letter is waiting","Your birthday letter for "+NAMES[BDAY]+" is in the Post Office 📮 and unlocks on "+nice(BIRTHDAY)+". You can write each other more letters that open on any date."],
+ ["🏠 Both homes are open","Visit each other's home, sleep in each other's bed 💤 (you earn points while you sleep) and leave door notes. Only the owner can decorate."],
+ ["🔦 Little secrets","Click the glowing lamp post in the park 5 times… collect floating ⭐ coins, claim your daily gift, and check 📋 Quests every day for a bonus. Hang memory stars on the 🌌 Rooftop, with dates!"]];
+function tour(i){const T=TOURS(),[t,b]=T[i],last=i==T.length-1;openBox(`<h2>${t}</h2><p style="line-height:1.5">${esc(b)}</p><div class="bar"><button onclick="${last?"endTour()":`tour(${i+1})`}">${last?"Let's go! 🎉":"Next ➜"}</button></div><p class="small">${i+1} / ${T.length}</p>`)}
+function endTour(){S.tour[me]=true;save();closeBox();bdayCheck()}
+function bdayCheck(){if((TEST_MODE||today()>=BIRTHDAY)&&(TEST_MODE||me==BDAY)&&!S.seen[me])
+  openBox(`<div style="text-align:center"><div style="font-size:64px">🎂</div><h2>Happy 20th birthday, ${esc(NAMES[BDAY])}! 🎉</h2><p>We have something for you…</p><button style="font-size:18px" onclick="openGift()">Open my gift 🎁</button></div>`)}
+function openGift(){S.seen[me]=true;save();surprise()}
+function startup(){if(!S.tour[me])tour(0);else bdayCheck()}
+function begin(){setTimeout(()=>{daily();startup()},300)}
+const QUESTS=()=>{const z=S.zz[me];return[["💧 Water our plant",(S.water[today()]||[]).includes(me)],["💤 Sleep to earn 10 points",z.day===today()&&z.n>=10],["🍜 Write a ramen recipe",S.ramen.some(r=>r.by==NAMES[me]&&r.d===today())]]};
+function quests(){const q=QUESTS(),all=q.every(x=>x[1]),got=S.qd[me]===today();
+  openBox(`<h2>📋 Today's quests – ${esc(NAMES[me])}</h2>${q.map(([t,d])=>`<div class="row">${d?"✅":"⬜"} ${t}</div>`).join("")}<p>${got?"🎁 Bonus claimed today – see you tomorrow! 💕":all?"All done! 🎉":"Finish all three for a +10 🪙 bonus."}</p>${all&&!got?'<button onclick="claimQ()">🎁 Claim +10 coins</button>':""}<p class="small">Quests reset every day.</p>`)}
+function claimQ(){if(S.qd[me]===today())return;S.qd[me]=today();S.coins+=10;bump(2);quests()}
+
+// ---------- memory book: everything you've both added ----------
+function leaveNote(){const t=$("nt").value.trim();if(!t)return;S.notes[HW]=t;log("note",`${S.apt[HW]}: ${t}`);bump();hPanel("note")}
+const BOOK={ramen:["🍜 Feelings & recipes",x=>`${x.name}\n“${x.feeling}”`],photos:["📸 Photos",x=>x.caption||"photo strip"],
+  movies:["🎬 Horror watchlist",x=>`${x.watched?"✅":"⬜"} ${x.title} (${x.scare||"?"}/10)${x.watchedOn?" watched "+x.watchedOn:""}`],
+  news:["📰 Noticeboard",x=>x.headline],log:["📝 Door notes & haunted nights",x=>x.text],memories:["⭐ Memories",x=>x.t+(x.d?" ("+x.d+")":"")],
+  letters:["💌 Letters",x=>x.unlock>today()&&!TEST_MODE?"🔒 opens "+x.unlock:x.letter],songs:["🎤 Songs",x=>`${x.song} – ${x.artist||""}`],
+  books:["📚 Books",x=>`${x.title} ${x.rating||"?"}/5 ${x.note||""}`],cats:["🐱 Cats",x=>`${x.name} (${x.breed})`],
+  snacks:["🏪 Snacks",x=>x.name+(x.ing?" – "+x.ing.join(", "):"")+(x.slogan?` “${x.slogan}”`:"")],trips:["🚌 Trips",x=>`${x.place} ${x.date||""}`],
+  water:["🌱 Plant diary"],archive:["🗑 Removed (restore)",x=>(BOOK[x.item&&x.key]||[,()=>""])[1](x.item)]};
+function book(k){const tabs=`<div class="chips">${Object.entries(BOOK).map(([key,[t]])=>`<button class="chip" style="font-size:13px" onclick="book('${key}')">${t}</button>`).join("")}</div>`;
+  let h="<p>Pick a page.</p>";
+  if(k==="water")h=Object.keys(S.water).sort().reverse().map(d=>`<div class="row">${d}: ${S.water[d].map(i=>NAMES[i]).join(" & ")}</div>`).join("");
+  else if(k)h=S[k].slice().reverse().map(x=>`<div class="row" style="white-space:pre-wrap">${k==="photos"&&phSrc(x)?`<img src="${phSrc(x)}" style="width:110px;display:block">`:""}${esc(BOOK[k][1](x))}<div class="small">${esc(x.by||x.item?.by||"")} ${x.date||""}</div>${k==="archive"?`<button onclick="restore('${x.id}')">↩ Restore</button>`:""}</div>`).join("");
+  openBox(`<h2>📖 Our Memory Book</h2>${tabs}${h||"<i>nothing yet</i>"}`)}
+function restore(id){const i=S.archive.findIndex(a=>a.id===id);if(i<0)return;const[a]=S.archive.splice(i,1);S[a.key].push(a.item);save();book("archive")}
+
+// ---------- saved entries, shown inside each place ----------
+const card=(title,body,x)=>`<div class="row" style="white-space:pre-wrap"><b>${esc(title)}</b>${body?"<br>"+esc(body):""}<div class="small">${esc((x&&x.by)||"")} ${esc((x&&x.date)||"")}</div></div>`;
+const newest=(list,fn)=>list.slice().reverse().map(fn).join("")||"<i>nothing yet</i>";
+const SAVED=[
+ ()=>["Our recipes",newest(S.ramen,r=>card("🍜 "+r.name+" ("+r.tags+")","Made from: "+r.feeling,r))],
+ ()=>["Our watchlist",newest(S.movies,m=>card((m.watched?"✅ ":"⬜ ")+m.title,"Scare: "+(m.scare||"?")+"/10"+(m.watchedOn?" · watched "+m.watchedOn:""),m))],
+ ()=>["Our cats",newest(S.cats,k=>card("🐱 "+k.name,k.breed+" · "+k.mood,k))],
+ ()=>["Our snacks",newest(S.snacks,x=>card(x.name,[x.ing&&x.ing.join(", "),x.slogan].filter(Boolean).join("\n"),x))],
+ ()=>["Our letters",newest(S.letters,l=>{const locked=l.unlock>today()&&!TEST_MODE;return card((locked?"🔒":"💌")+" Opens "+l.unlock,locked?"":l.letter,l)})],
+ ()=>["Our haunted nights",newest(S.log.filter(x=>x.type=="haunt"),x=>card("👻 "+x.text,"",x))],
+ ()=>["Our plushies",esc(S.plush.join(" "))||"<i>nothing yet</i>"],
+ ()=>["Our songs",newest(S.songs,x=>card("🎤 "+x.song,x.artist,x))],
+ ()=>["Our candles",S.candles+" candle(s) of friendship"],
+ ()=>["Our photos",S.photos.map((p,i)=>phSrc(p)?`<img src="${phSrc(p)}" onclick="viewPhoto(${i})" style="width:110px;margin:4px;cursor:pointer">`:"").reverse().join("")||"<i>nothing yet</i>"],
+ ()=>["Our memories",newest(S.memories,m=>card("⭐ "+m.t,m.d,m))],
+ ()=>["Our wardrobe",NAMES.map((n,i)=>card(n,S.owned[i].join(" ")||"nothing yet")).join("")],
+ ()=>["Our books",newest(S.books,b=>card("📖 "+b.title+" "+(b.rating||"?")+"/5",b.note,b))],
+ ()=>["Our plant diary",Object.keys(S.water).sort().reverse().map(d=>card(d,S.water[d].map(i=>NAMES[i]).join(" & "))).join("")||"<i>nothing yet</i>"],
+ ()=>["Our trips",newest(S.trips,t=>card("🚌 "+t.place,t.date,{by:t.by}))],
+ ()=>["All notices",newest(S.news,n=>card("📰 "+n.headline,"",n))]];
+let savedShown="";
+setInterval(()=>{if(PL<0)return;const[title,body]=SAVED[PL](),html=`<h3>${title}</h3><div style="max-height:320px;overflow:auto">${body}</div>`;
+  let box=$("saved");if(!box){box=document.createElement("div");box.id="saved";$("hpanel").append(box);savedShown=""}
+  if(html!==savedShown){box.innerHTML=html;savedShown=html}},500);
+// past door notes inside each home
+leaveNote=function(){const t=$("nt").value.trim();if(!t)return;S.notes[HW]=t;S.log.push({type:"note",home:HW,text:`${S.apt[HW]}: ${t}`,by:NAMES[me],date:today()});bump();hPanel("note")};
+const oldPanel=hPanel;
+hPanel=function(tab){oldPanel(tab);if(tab!="note")return;const notes=S.log.filter(x=>x.type=="note"&&(x.home===HW||(x.home===undefined&&x.text.startsWith(S.apt[HW]+":"))));
+  $("hpanel").insertAdjacentHTML("beforeend",`<h3>All door notes</h3>${newest(notes,x=>card("📝 "+x.text,"",x))}`)};
+// keep a trip's date empty if you didn't give one
+const oldStamp=stamp;
+stamp=function(o,p){const blank=(o.trips||[]).filter(x=>!x.id&&!x.date);oldStamp(o,p);blank.forEach(x=>x.date="");return o};
+// ---------- saved entries on a board inside each room ----------
+document.head.insertAdjacentHTML("beforeend","<style>#saved{display:none}</style>");
+const LINES=[
+ ()=>S.ramen.map(r=>`🍜 ${r.name}: ${r.feeling}`),
+ ()=>S.movies.map(m=>`${m.watched?"✅":"⬜"} ${m.title} ${m.scare||"?"}/10`),
+ ()=>S.cats.map(k=>`🐱 ${k.name}`),
+ ()=>S.snacks.map(x=>`🍬 ${x.name}`),
+ ()=>S.letters.map(l=>`${l.unlock>today()&&!TEST_MODE?"🔒":"💌"} from ${l.by}, ${l.unlock}`),
+ ()=>S.log.filter(x=>x.type=="haunt").map(x=>`👻 ${x.by} ${x.text}`),
+ ()=>S.plush.map(p=>p+" won"),
+ ()=>S.songs.map(x=>`🎤 ${x.song} ${x.artist||""}`),
+ ()=>[`🎂 ${S.candles} candle(s)`],
+ ()=>[],
+ ()=>S.memories.map(m=>"⭐ "+m.t),
+ ()=>NAMES.map((n,i)=>`${n}: ${S.owned[i].join(" ")||"nothing yet"}`),
+ ()=>S.books.map(b=>`📖 ${b.title} ${b.rating||"?"}/5`),
+ ()=>Object.keys(S.water).sort().map(d=>`💧 ${d}: ${S.water[d].map(i=>NAMES[i]).join(" & ")}`),
+ ()=>S.trips.map(t=>`🚌 ${t.place} ${t.date||""}`),
+ ()=>S.news.map(n=>"📰 "+n.headline)];
+const PICS={};
+const boardX=()=>PL==6||PL==14?15:600;
+const oldDraw=pdraw;
+pdraw=function(){oldDraw();if(PL<0)return;const g=hc.getContext("2d"),x=boardX(),y=66;
+  R(g,x,y,285,150,12,"#6d4c41");R(g,x+6,y+6,273,138,8,"#fffaf0");
+  g.textAlign="left";g.fillStyle="#6d2a45";g.font="bold 14px sans-serif";g.fillText("📌 Saved here (tap to see all)",x+16,y+27);
+  g.font="13px sans-serif";g.fillStyle="#222";
+  if(PL==9){S.photos.filter(phSrc).slice(-4).reverse().forEach((p,i)=>{const src=phSrc(p);if(!PICS[src]){PICS[src]=new Image();PICS[src].src=src}
+      const im=PICS[src];if(im.complete&&im.naturalWidth){const w=Math.min(60,100*im.naturalWidth/im.naturalHeight);g.drawImage(im,x+16+i*66,y+38,w,w*im.naturalHeight/im.naturalWidth)}});
+    if(!S.photos.length)g.fillText("nothing yet",x+16,y+60)}
+  else{const list=LINES[PL]().slice(-4).reverse();if(!list.length)list.push("nothing yet");
+    list.forEach((t,i)=>{let s=t.replace(/\n/g," ");if(g.measureText(s).width>255){while(g.measureText(s+"…").width>255)s=s.slice(0,-1);s+="…"}g.fillText(s,x+16,y+54+i*24)})}
+  g.textAlign="center"};
+const oldClick=pclick;
+pclick=function(e){const[px,py]=hpos(e),x=boardX();
+  if(px>x&&px<x+285&&py>66&&py<216){const[title,body]=SAVED[PL]();openBox(`<h2>${title}</h2>${body}`);return}
+  oldClick(e)};
+// ---------- mailbox, hearts & replies, on this day, sketch pad ----------
+const arr=k=>S[k]||(S[k]=[]);
+// hearts and replies
+const rx=id=>{const l=arr("reacts").filter(r=>r.to===id),h=l.filter(r=>r.type=="heart");
+  return `<div class="rx"><button onclick="heart('${id}',this)">❤️ ${h.length}</button> <button onclick="reply('${id}',this)">💬 Reply</button>${l.filter(r=>r.type=="reply").map(r=>`<div class="small">↳ <b>${esc(r.by)}</b>: ${esc(r.text)}</div>`).join("")}</div>`};
+const react=(to,type,text,btn)=>{arr("reacts").push({id:uid(),to,type,text,by:NAMES[me],date:today()});save();btn.closest(".rx").outerHTML=rx(to)};
+function heart(id,btn){const l=arr("reacts"),i=l.findIndex(r=>r.to===id&&r.type=="heart"&&r.by===NAMES[me]);
+  if(i<0)return react(id,"heart","",btn);l.splice(i,1);save();btn.closest(".rx").outerHTML=rx(id)}
+function reply(id,btn){const t=(prompt("Your reply:")||"").trim();if(t)react(id,"reply",t,btn)}
+const withRx=(list,fn)=>list.slice().reverse().map(x=>fn(x)+rx(x.id)).join("")||"<i>nothing yet</i>";
+SAVED[0]=()=>["Our recipes",withRx(S.ramen,r=>card("🍜 "+r.name+" ("+r.tags+")","Made from: "+r.feeling,r))];
+SAVED[15]=()=>["All notices",withRx(S.news,n=>card("📰 "+n.headline,"",n))];
+SAVED[9]=()=>["Our photos",withRx(S.photos.filter(phSrc),p=>`<img src="${phSrc(p)}" style="width:140px;display:block;margin:8px 0">${card(p.caption||"Photo strip","",p)}`)];
+
+// mailbox
+const prevStamp=stamp;
+stamp=function(o,p){if(!p)(o.memories||[]).forEach(x=>{if(!x.id)x.by=NAMES[me]});return prevStamp(o,p)};
+const seenSet=()=>{try{return new Set(JSON.parse(localStorage["seen"+me]))}catch(e){return new Set()}};
+function unread(){const seen=seenSet(),out=[];
+  [...LISTS.filter(k=>k!="archive"),"drawings","reacts"].forEach(k=>(S[k]||[]).forEach(x=>{
+    if(x.by===NAMES[1-me]&&x.id&&!x.id.startsWith("d-")&&!seen.has(x.id))out.push([k,x])}));return out}
+function mailbox(){const list=unread(),seen=seenSet();
+  const html=list.slice().reverse().map(([k,x])=>k=="reacts"?card(x.type=="heart"?"❤️ sent you a heart":"💬 replied",x.text,x)
+    :k=="drawings"?`<img src="${phSrc(x)}" style="width:100%">${card("🎨 New drawing","",x)}`
+    :card(BOOK[k][0],BOOK[k][1](x),x)+(["ramen","photos","news"].includes(k)?rx(x.id):"")).join("");
+  list.forEach(([,x])=>seen.add(x.id));try{localStorage["seen"+me]=JSON.stringify([...seen])}catch(e){}
+  openBox(`<h2>📬 New from ${esc(NAMES[1-me])}</h2>${html||"<i>nothing new right now</i>"}`)}
+$("pad").insertAdjacentHTML("beforeend",'<button id="mail" onclick="mailbox()">📬 Mailbox</button>');
+const greeted={};
+setInterval(()=>{const n=unread().length;$("mail").textContent="📬 Mailbox"+(n?" ("+n+")":"");
+  if(n&&loaded&&!greeted[me]&&S.tour[me]&&$("modal").style.display!=="flex"&&$("house").style.display!=="flex"){greeted[me]=true;mailbox()}},3000);
+
+// on this day (Rooftop)
+const oldRoof=roof;
+roof=function(view){oldRoof(view);const t=today(),old=S.memories.map(mem).filter(m=>m.d&&m.d.slice(5)===t.slice(5)&&m.d<t);
+  if(old.length)$("sky").insertAdjacentHTML("beforebegin",`<h3>🕰 On this day</h3>${old.map(m=>card("⭐ "+m.t,ago(m.d))).join("")}`)};
+PLACES[10][3]=roof;
+
+// sketch pad (in both homes)
+const panelBefore=hPanel;
+hPanel=function(tab){panelBefore(tab);$("hpanel").insertAdjacentHTML("afterbegin",'<button onclick="sketch()" style="margin-bottom:8px">🎨 Sketch pad</button>')};
+function sketch(){openBox(`<h2>🎨 Sketch pad</h2><canvas id="sk" width="500" height="360" style="width:100%;border:2px solid #ccc;touch-action:none;cursor:crosshair"></canvas>
+  <div class="bar"><input id="ink" type="color" value="#6d2a45" style="width:60px;height:36px"><button id="clr">Clear</button><button id="keep">💾 Save drawing</button></div><h3>Our drawings</h3>${withRx(arr("drawings"),d=>`<img src="${phSrc(d)}" style="width:100%">${card("🎨 Drawing","",d)}`)}`);
+  const k=$("sk"),g=k.getContext("2d");let down=false,drawn=false;
+  const wipe=()=>{g.fillStyle="#fff";g.fillRect(0,0,500,360);drawn=false};wipe();
+  const at=e=>{const r=k.getBoundingClientRect();return[(e.clientX-r.left)*500/r.width,(e.clientY-r.top)*360/r.height]};
+  k.onpointerdown=e=>{down=true;k.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...at(e))};
+  k.onpointermove=e=>{if(!down)return;g.strokeStyle=$("ink").value;g.lineWidth=4;g.lineCap="round";g.lineTo(...at(e));g.stroke();drawn=true};
+  k.onpointerup=()=>down=false;
+  $("clr").onclick=wipe;
+  $("keep").onclick=()=>{if(!drawn)return;$("keep").disabled=true;k.toBlob(async b=>{
+    try{const r=await fetch("/api/photo",{method:"POST",body:b});if(!r.ok)throw 0;
+      arr("drawings").push({id:uid(),file:(await r.json()).file,by:NAMES[me],date:today()});bump();sketch()}
+    catch(e){alert("Couldn't save. Is server.py running?");$("keep").disabled=false}},"image/jpeg",.9)}}
+  // ---------- animated cats in the Cat Café ----------
+const CATS={Orange:["#f2953a"],Black:["#26242b"],White:["#fbfaf7"],Grey:["#9a9ca6"],Tabby:["#b08a62"],Calico:["#fbf3e6"],Tuxedo:["#26242b"],Siamese:["#eadcc3"],Persian:["#e9dfd2"]};
+const OLDTYPE={"Void":"Black","Orange chaos":"Orange","Fluffy cloud":"Persian"};
+const typeOf=k=>CATS[k.breed]?k.breed:(OLDTYPE[k.breed]||"Orange");
+function drawCat(g,type,x,y,f,T,walk,scale=1){
+  const col=CATS[type][0],dark=type=="Siamese"?"#5a4035":col,fluff=type=="Persian"?1.3:1;
+  const oval=(a,b,rx,ry,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(a,b,rx,ry,0,0,7);g.fill();g.stroke()};
+  g.save();g.translate(x,y);g.scale(f*scale,scale);g.lineWidth=1;g.strokeStyle="#0006";g.lineCap="round";
+  const tail=(w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(-19,-18);g.quadraticCurveTo(-38,-16,-32+Math.sin(T*3+x/40)*7,-42);g.stroke()};
+  tail(7*fluff+2,"#0005");tail(7*fluff,dark);g.lineWidth=1;g.strokeStyle="#0006";
+  [-15,-6,7,15].forEach((a,i)=>{const s=walk?Math.sin(T*12+i*2)*3:0;g.fillStyle=type=="Tuxedo"?"#fff":dark;g.fillRect(a+s,-10,6,10)});
+  oval(0,-17,22*fluff,13*fluff,col);
+  g.save();g.beginPath();g.ellipse(0,-17,22*fluff,13*fluff,0,0,7);g.clip();
+  if(type=="Tabby"||type=="Orange"){g.fillStyle="#0000002e";[-13,-3,7].forEach(a=>g.fillRect(a,-34,4,19))}
+  if(type=="Calico"){oval(-10,-22,11,9,"#e8893a");oval(9,-12,10,8,"#3a302c")}
+  g.restore();
+  if(type=="Tuxedo")oval(13,-13,7,9,"#fff");
+  [[12,-1],[28,1]].forEach(([a,d])=>{g.fillStyle=dark;g.beginPath();g.moveTo(a-6,-36);g.lineTo(a+d*3,-50);g.lineTo(a+7,-38);g.closePath();g.fill();g.stroke()});
+  oval(20,-31,12*fluff,11*fluff,col);
+  if(type=="Calico")oval(14,-35,6,5,"#e8893a");
+  if(type=="Siamese")oval(21,-29,8,7,dark);
+  if(type=="Tuxedo")oval(21,-26,6,5,"#fff");
+  const blink=(T+x/90)%4<.15;
+  [16,25].forEach(a=>{g.fillStyle=type=="Siamese"?"#6ec6ff":"#ffe36e";g.beginPath();g.ellipse(a,-32,3,blink?.5:3.5,0,0,7);g.fill();if(!blink){g.fillStyle="#111";g.fillRect(a-.8,-35,1.6,6)}});
+  g.fillStyle="#f28aa0";g.beginPath();g.arc(21,type=="Persian"?-28:-26,2,0,7);g.fill();
+  g.strokeStyle="#0007";g.beginPath();[-1,1].forEach(d=>[-2,2].forEach(v=>{g.moveTo(21+d*4,-25);g.lineTo(21+d*17,-25+v)}));g.stroke();
+  g.restore()}
+
+const catState={};
+const stateOf=(k,i)=>catState[k.id]||(catState[k.id]={x:150+Math.random()*600,y:480+i*23%60,tx:400,f:1,wait:0,act:"",until:0});
+ROOMS[2][4]="";
+const drawBeforeCats=pdraw;
+pdraw=function(){drawBeforeCats();if(PL!==2)return;const g=hc.getContext("2d"),T=nowT();
+  S.cats.map((k,i)=>[k,stateOf(k,i)]).sort((a,b)=>a[1].y-b[1].y).forEach(([k,c])=>{
+    if(T>c.until)c.act="";
+    const toy=c.act=="play",still=c.act=="pet"||c.act=="treat",dx=c.tx-c.x,walk=!still&&Math.abs(dx)>3;
+    if(walk){c.x+=Math.sign(dx)*Math.min(Math.abs(dx),toy?4:1.1);c.f=dx<0?-1:1;c.wait=T+(toy?0:1+Math.random()*4)}
+    else if(!still&&T>c.wait)c.tx=130+Math.random()*680;
+    const jump=toy?Math.abs(Math.sin(T*8))*22:0;
+    drawCat(g,typeOf(k),c.x,c.y-jump,c.f,T,walk);
+    g.textAlign="center";g.font="bold 11px sans-serif";const w=g.measureText(k.name||"Cat").width;R(g,c.x-w/2-6,c.y+3,w+12,15,7,"#fffd");g.fillStyle="#222";g.fillText(k.name||"Cat",c.x,c.y+14);
+    g.font="18px sans-serif";g.fillStyle="#000";
+    if(toy)g.fillText("🧶",c.tx,c.y-6);
+    if(c.act=="treat")g.fillText("🐟",c.x+c.f*44,c.y-4);
+    if(c.act=="pet")for(let h=0;h<3;h++)g.fillText("💗",c.x-18+h*18,c.y-55-(T*30+h*13)%35)})};
+
+// adopt
+function catCafe(){let pick="Orange";
+  openBox(`<h2>🐱 Adopt a cat</h2><div class="chips">${Object.keys(CATS).map(t=>`<button class="chip" data-t="${t}" style="font-size:13px"><canvas width="90" height="62" style="display:block"></canvas>${t}</button>`).join("")}</div><input id="cn" placeholder="name your cat"><button id="ad">🏡 Adopt</button><p class="small">Tap a cat in the café to play with it.</p>`);
+  const btns=[...$("box").querySelectorAll("[data-t]")];
+  const mark=()=>btns.forEach(b=>b.style.outline=b.dataset.t==pick?"3px solid #e75480":"none");
+  btns.forEach(b=>{drawCat(b.querySelector("canvas").getContext("2d"),b.dataset.t,45,58,1,1,false);b.onclick=()=>{pick=b.dataset.t;mark()}});mark();
+  $("ad").onclick=()=>{const name=$("cn").value.trim()||rnd(CATB);S.cats.push({name,breed:pick,mood:"purring",born:today(),by:NAMES[me]});stamp(S);bump();closeBox();toast(name+" moved in! 🐾")}}
+PLACES[2][3]=catCafe;
+ROOMS[2][3][0].l="Café counter – adopt a cat";
+
+// play, rename, say goodbye
+function catMenu(id){const k=S.cats.find(x=>x.id===id);if(!k)return;
+  openBox(`<h2>🐱 ${esc(k.name)}</h2><p>${typeOf(k)} · ${esc(k.mood||"")} · adopted ${esc(k.born||"")} by ${esc(k.by||"")}</p><div class="bar"><button id="p1">🤚 Pet</button><button id="p2">🧶 Play</button><button id="p3">🐟 Treat</button><button id="p4">✏️ Rename</button><button id="p5">👋 Say goodbye</button></div>`);
+  const find=()=>S.cats.findIndex(x=>x.id===id);
+  const act=(a,mood,msg)=>{const cat=S.cats[find()],c=catState[id];if(!cat||!c)return;cat.mood=mood;save();c.act=a;c.until=nowT()+6;c.wait=0;if(a=="play")c.tx=c.x<450?c.x+250:c.x-250;closeBox();toast(cat.name+" "+msg)};
+  $("p1").onclick=()=>act("pet","purring","is purring 💗");
+  $("p2").onclick=()=>act("play","zoomies","has the zoomies! 🧶");
+  $("p3").onclick=()=>act("treat","happy","loved the treat 🐟");
+  $("p4").onclick=()=>{const n=(prompt("New name:",k.name)||"").trim(),i=find();if(n&&i>=0){S.cats[i].name=n;save();catMenu(id)}};
+  $("p5").onclick=()=>{const i=find();if(i>=0&&confirm("Say goodbye? You can restore them in the Memory Book.")){archive("cats",i);closeBox()}}}
+const clickBeforeCats=pclick;
+pclick=function(e){if(PL===2){const[px,py]=hpos(e),k=S.cats.find(k=>{const c=catState[k.id];return c&&Math.hypot(px-c.x,py-(c.y-22))<34});if(k)return catMenu(k.id)}
+  clickBeforeCats(e)};
+  
+  // ---------- 7-Eleven: design snacks, stock the shelves, rate them ----------
+const PACKS={Onigiri:["🍙","#2e8b57"],Chips:["🥔","#e6a817"],Drink:["🧋","#8e5bb5"],Dessert:["🍡","#e75480"],Candy:["🍬","#2f80c9"],Ramen:["🍜","#c0392b"]};
+const packOf=x=>PACKS[x.type]||PACKS.Candy;
+const starsText=x=>NAMES.map(n=>`${n}: ${x.stars&&x.stars[n]?"★".repeat(x.stars[n]):"not tried"}`).join(" · ");
+ROOMS[3][2]=[["r",90,135,470,10,"#8d6e63",3],["r",90,225,470,10,"#8d6e63",3],["r",90,315,470,10,"#8d6e63",3],
+  ["r",600,240,285,16,"#ff7f0e",4],["r",600,258,285,16,"#2e8b57",4],["r",600,276,285,16,"#c0392b",4],["t","7-ELEVEN",742,328,34,"#2e8b57"]];
+const shelfSnacks=()=>S.snacks.slice(-18).reverse().map((x,i)=>({x,px:100+(i%6)*76,py:75+Math.floor(i/6)*90}));
+const drawBeforeSnacks=pdraw;
+pdraw=function(){drawBeforeSnacks();if(PL!==3)return;const g=hc.getContext("2d");g.textAlign="center";
+  shelfSnacks().forEach(({x,px,py})=>{const[em,col]=packOf(x);R(g,px,py,68,60,8,col);R(g,px+5,py+5,58,32,6,"#fff");
+    g.font="24px sans-serif";g.fillStyle="#000";g.fillText(em,px+34,py+30);
+    g.font="bold 10px sans-serif";g.fillStyle="#fff";g.fillText((x.name||"Snack").slice(0,11),px+34,py+51)});
+  if(!S.snacks.length){g.font="bold 16px sans-serif";g.fillStyle="#6d2a45";g.fillText("Empty shelves! Visit the counter to stock them 🛒",325,200)}
+  hpAv(g,me,hs.x,hs.y,hs.face||1,hs.mv,nowT())};
+
+
+function konbini() {
+  let type = "Onigiri";
+  let ing = [];
+  let list = [...INGR];
+
+  openBox(`
+    <h2>🏪 Our Little 7-Eleven</h2>
+
+    <div style="background:#e4f5e8;padding:18px;
+      border-radius:12px;text-align:center;
+      border-top:8px solid #ff7f0e;
+      border-bottom:8px solid #2e8b57">
+      <h2 style="color:#2e8b57">7-ELEVEN</h2>
+      <div style="font-size:35px">
+        🍙 🍫 🍜 🧋 🍡 🍬
+      </div>
+      <p>Asmi & Sanchita's Snack Laboratory</p>
+    </div>
+
+    <h3>1. What are we making?</h3>
+
+    <div class="chips">
+      ${Object.keys(PACKS).map(t => `
+        <button class="chip" data-t="${t}"
+          style="font-size:14px">
+          ${PACKS[t][0]} ${t}
+        </button>
+      `).join("")}
+    </div>
+
+    <input id="customType"
+      placeholder="Or type your own snack category">
+
+    <h3>2. Choose or add ingredients</h3>
+
+    <div class="chips" id="chips"></div>
+
+    <textarea id="own" rows="3"
+      style="width:100%;box-sizing:border-box;
+      font:inherit;padding:10px;border-radius:8px"
+      placeholder="Type any ingredients you want, separated by commas or new lines..."></textarea>
+
+    <button id="addi">➕ Add my ingredients</button>
+
+    <div style="background:#fff1dc;padding:12px;
+      border-radius:12px;margin-top:12px">
+      <b>🥣 Our mixing bowl</b>
+      <p id="chosen"></p>
+      <div id="removeIngredients" class="chips"></div>
+    </div>
+
+    <h3>3. Name your creation</h3>
+
+    <input id="sn"
+      placeholder="Enter any snack or dish name">
+
+    <input id="ss"
+      placeholder="Give it a funny slogan (optional)">
+
+    <h3>4. Write your own recipe</h3>
+
+    <textarea id="recipeText" rows="7"
+      style="width:100%;box-sizing:border-box;
+      font:inherit;padding:10px;border-radius:8px"
+      placeholder="Write your recipe here...
+
+Ingredients and quantities:
+Preparation instructions:
+How to serve:
+Our secret ingredient:"></textarea>
+
+    <h3>5. Ready to stock our shelves?</h3>
+
+    <div class="bar">
+      <button id="sur">🎲 Surprise me</button>
+      <button id="stock"
+        style="background:#2e8b57">
+        🛒 Save to our shelf
+      </button>
+    </div>
+
+    <p class="small">
+      Every creation becomes part of our shared
+      snack collection and Memory Book. 💗
+    </p>
+  `);
+
+  const all = s => [
+    ...$("box").querySelectorAll(s)
+  ];
+
+  const mark = () => {
+
+    all("[data-t]").forEach(b => {
+      b.style.outline =
+        b.dataset.t === type
+        ? "3px solid #e75480"
+        : "none";
+    });
+
+    $("chips").innerHTML = list.map(n => `
+      <button class="chip"
+        data-n="${esc(n)}"
+        style="font-size:13px;
+        outline:${ing.includes(n)
+          ? "3px solid #e75480"
+          : "none"}">
+        ${esc(n)}
+      </button>
+    `).join("");
+
+    $("chosen").textContent =
+      ing.length
+      ? ing.length + " ingredients added!"
+      : "Your mixing bowl is empty.";
+
+    all("[data-n]").forEach(b => {
+      b.onclick = () => {
+        const n = b.dataset.n;
+
+        if (ing.includes(n)) {
+          ing = ing.filter(v => v !== n);
+        } else {
+          ing.push(n);
+        }
+
+        mark();
+      };
+    });
+
+    $("removeIngredients").replaceChildren();
+
+    ing.forEach((name, i) => {
+      const b = document.createElement("button");
+
+      b.className = "chip";
+      b.style.fontSize = "13px";
+      b.textContent = name + " ×";
+
+      b.onclick = () => {
+        ing.splice(i, 1);
+        mark();
+      };
+
+      $("removeIngredients").append(b);
+    });
+  };
+
+  const addOwn = () => {
+    $("own").value
+      .split(/[,\n]+/)
+      .map(v => v.trim())
+      .filter(Boolean)
+      .forEach(n => {
+        if (!list.includes(n)) list.push(n);
+        if (!ing.includes(n)) ing.push(n);
+      });
+
+    $("own").value = "";
+    mark();
+  };
+
+  all("[data-t]").forEach(b => {
+    b.onclick = () => {
+      type = b.dataset.t;
+      $("customType").value = "";
+      mark();
+    };
+  });
+
+  $("addi").onclick = addOwn;
+
+  $("sur").onclick = () => {
+    addOwn();
+
+    type = rnd(Object.keys(PACKS));
+
+    const randomIngredients = [...INGR]
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+
+    ing = [...new Set([
+      ...ing,
+      ...randomIngredients
+    ])];
+
+    if (!$("sn").value.trim()) {
+      $("sn").value =
+        rnd(ADJ) + " " + rnd(MOODS) + " Snack";
+    }
+
+    if (!$("ss").value.trim()) {
+      $("ss").value = rnd(SLOGANS);
+    }
+
+    mark();
+  };
+
+  $("stock").onclick = () => {
+    addOwn();
+
+    const name = $("sn").value.trim();
+
+    if (!name) {
+      return alert("Give your snack a name!");
+    }
+
+    S.snacks.push({
+      name: name,
+      type: $("customType").value.trim() || type,
+      ing: [...ing],
+      recipe: $("recipeText").value.trim(),
+      slogan: $("ss").value.trim() || rnd(SLOGANS),
+      kind: "made",
+      stars: {},
+      by: NAMES[me],
+      date: today()
+    });
+
+    stamp(S);
+    bump();
+    closeBox();
+
+    toast(name + " is on our shelf! 🛒💗");
+  };
+
+  mark();
+}
+
+PLACES[3][3]=konbini;
+ROOMS[3][3][0].l="Snack counter – design your own";
+
+function snackView(id){const x=S.snacks.find(s=>s.id===id);if(!x)return;const[em,col]=packOf(x);
+  openBox(`<div style="background:${col};color:#fff;border-radius:16px;padding:18px;text-align:center"><div style="font-size:60px">${em}</div><h2>${esc(x.name)}</h2><p>${esc((x.ing||[]).join(" + "))}</p><i>${esc(x.slogan||"")}</i></div>
+  <p class="small">Made by ${esc(x.by||"")} ${esc(x.date||"")}<br>${esc(starsText(x))}</p><p>Your rating:</p><div class="bar">${[1,2,3,4,5].map(n=>`<button data-r="${n}">${n}★</button>`).join("")}<button id="bin">🗑 Remove</button></div>`);
+  $("box").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{const s=S.snacks.find(s=>s.id===id);if(!s)return;s.stars={...s.stars,[NAMES[me]]:+b.dataset.r};save();snackView(id)});
+  $("bin").onclick=()=>{const i=S.snacks.findIndex(s=>s.id===id);if(i>=0){archive("snacks",i);closeBox()}}}
+SAVED[3]=()=>["Our snacks",newest(S.snacks,x=>card(packOf(x)[0]+" "+x.name,[(x.ing||[]).join(", "),x.slogan,starsText(x)].filter(Boolean).join("\n"),x))];
+const clickBeforeSnacks=pclick;
+pclick=function(e){if(PL===3){const[mx,my]=hpos(e),hit=shelfSnacks().find(p=>mx>p.px&&mx<p.px+68&&my>p.py&&my<p.py+60);if(hit)return snackView(hit.x.id)}
+  clickBeforeSnacks(e)};
+ // ---------- the haunted house: flashlight horror ----------
+function nightmare(){
+  const box=document.createElement("div");
+  box.style.cssText="position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ddd;text-align:center";
+  box.innerHTML=`<canvas width="900" height="560" style="width:min(100vw,128vh);touch-action:none;cursor:none;display:none"></canvas><div id="hm" style="padding:14px"><h1 style="color:#b00">DON'T LOOK AWAY</h1><p>Move your mouse or finger to aim the flashlight. Hold it on each key.<br>⚠️ Sudden loud sounds, flashing and jump scares.</p><button id="h1">🔊 Enter (headphones on)</button> <button id="h2">🤫 Quiet mode</button></div><button id="hq">✖ Leave</button>`;
+  document.body.append(box);
+  const q=s=>box.querySelector(s),k=q("canvas"),g=k.getContext("2d");
+  let loud=false,ac,drone,raf,scene=0,t0=0,last=0,beat=0,hold=0,L=[450,280],key,found=0,d=0,end=0,flags={};
+  const tone=(f,len,type="sine",vol=.2,to=f)=>{if(!loud)return;const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+len);a.gain.setValueAtTime(vol,n);a.gain.exponentialRampToValueAtTime(.001,n+len);o.connect(a).connect(ac.destination);o.start();o.stop(n+len)};
+  const say=m=>{if(!loud||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(m);u.pitch=.1;u.rate=.55;speechSynthesis.speak(u)};
+  const knock=()=>[0,350,700].forEach(w=>setTimeout(()=>tone(110,.15,"square",.3,40),w));
+  const shriek=()=>[700,937,1210].forEach(f=>tone(f,1.1,"sawtooth",.18,f/4));
+  const quit=()=>{cancelAnimationFrame(raf);if(ac)ac.close();if(window.speechSynthesis)speechSynthesis.cancel();removeEventListener("keydown",esc_,true);box.remove()};
+  const esc_=e=>{e.stopPropagation();if(e.key=="Escape")quit()};addEventListener("keydown",esc_,true);
+  const aim=e=>{const r=k.getBoundingClientRect();L=[(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*560/r.height]};
+  k.onpointermove=aim;k.onpointerdown=aim;q("#hq").onclick=quit;
+  const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+  const oval=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()};
+  const text=(m,y,s=26,c="#c9c9c9")=>{g.fillStyle=c;g.font=s+"px serif";g.textAlign="center";g.fillText(m,450,y)};
+  const girl=(x,y,s)=>{g.save();g.translate(x,y);g.scale(s,s);g.fillStyle="#cfcabd";g.beginPath();g.moveTo(-14,-75);g.lineTo(14,-75);g.lineTo(32,0);g.lineTo(-32,0);g.fill();
+    rect(-26,-70,7,45,"#b9b4a6");rect(19,-70,7,45,"#b9b4a6");oval(0,-90,17,20,"#d8d3c4");oval(0,-99,21,17,"#050505");rect(-21,-100,15,55,"#050505");rect(4,-100,17,62,"#050505");oval(-2,-88,3,4,"#000");oval(-2,-88,1,1,"#f33");g.restore()};
+  const face=()=>{const j=()=>Math.random()*24-12,x=450+j(),y=280+j();rect(0,0,900,560,"#000");oval(x,y,210,290,"#cfc8b8");
+    [-85,85].forEach(a=>{oval(x+a,y-60,55,70,"#000");oval(x+a,y-60,7,7,"#fff");rect(x+a-5,y,10,110,"#000")});
+    oval(x,y+150,80,125,"#140000");for(let i=-60;i<=60;i+=24)rect(x+i,y+50,9,30,"#bbb29c")};
+  const rooms=[["The hallway. Something is breathing.",()=>{rect(0,0,900,560,"#3b3128");g.strokeStyle="#111";g.lineWidth=5;[[0,0],[900,0],[0,560],[900,560]].forEach(([x,y])=>{g.beginPath();g.moveTo(x,y);g.lineTo(450,280);g.stroke()});rect(380,190,140,200,"#140d0a");[60,720].forEach(x=>{rect(x,150,120,330,"#22150f");oval(x+95,320,8,8,"#a98")})}],
+    ["The bedroom. Someone slept here. Recently.",()=>{rect(0,0,900,560,"#2f2b3a");rect(0,430,900,130,"#21170f");rect(80,330,380,80,"#6b6258");rect(80,270,30,190,"#1d120c");rect(90,410,370,60,"#050505");oval(180,325,60,24,"#aaa294");rect(640,110,190,350,"#2a1b12");rect(733,110,4,350,"#000")}],
+    ["The bathroom. Don't look in the water.",()=>{rect(0,0,900,560,"#52605f");g.strokeStyle="#333f3e";g.lineWidth=2;for(let x=0;x<900;x+=60)g.strokeRect(x,0,60,560);rect(250,350,420,130,"#cfd3cc");oval(460,352,200,28,"#08100f");rect(380,70,150,180,"#0d1515")}]];
+  const next=()=>{scene++;t0=nowT();hold=0;found=0;flags={};key=[100+Math.random()*700,130+Math.random()*350]};
+  const finish=()=>{end=1;cancelAnimationFrame(raf);k.style.display="none";const m=q("#hm");m.style.display="";
+    m.innerHTML=`<h2>You made it out… did you?</h2><p>Be honest.</p><button id="y">😱 I screamed</button> <button id="n">💪 I stayed brave</button>`;
+    const done=y=>{S.bravery[me]+=y?1:3;log("haunt",y?"screamed 😱":"stayed brave 💪");bump();quit();toast(`Bravery: ${NAMES[0]} ${S.bravery[0]} · ${NAMES[1]} ${S.bravery[1]}`)};
+    q("#y").onclick=()=>done(true);q("#n").onclick=()=>done(false)};
+  const frame=()=>{const T=nowT(),t=T-t0,dt=Math.min(.1,T-last);last=T;raf=requestAnimationFrame(frame);
+    if(flags.jump){if(T-flags.jump<1.3){if(loud)face();else{rect(0,0,900,560,"#000");girl(450,620,5)}}else finish();return}
+    if(T>beat){beat=T+Math.max(.4,1.3-scene*.15-d);tone(60,.15,"sine",.6,35);setTimeout(()=>{if(!end)tone(55,.12,"sine",.4,35)},180)}
+    if(t<2.8){rect(0,0,900,560,"#000");text(scene<4?rooms[scene-1][0]:"Keep your light on her. She moves in the dark.",290);return}
+    let r=150+(Math.random()<.03?-90:0);const off=scene==4&&t%5>4.2;
+    if(scene<4){rooms[scene-1][1]();
+      const near=Math.hypot(L[0]-key[0],L[1]-key[1])<45;
+      g.font="34px serif";g.textAlign="center";g.fillText("🗝",key[0],key[1]+12);
+      if(!found){hold=near?hold+dt:0;if(hold>1){found=T;tone(900,.3,"triangle",.2);
+        if(scene==1){knock();say(NAMES[me]+". I can see you.")}
+        if(scene==2){shriek();say("under the bed")}
+        if(scene==3){tone(80,2,"sawtooth",.25,300);say("come into the water")}}}
+      if(scene==2&&(found||t>9&&t<9.6)){oval(270,440,34,24,"#cfc8b8");oval(258,437,7,9,"#000");oval(284,437,7,9,"#000")}
+      if(scene==3&&found){const up=Math.min(130,(T-found)*70);rect(440,350-up,30,up,"#aab3a2");[0,1,2,3].forEach(i=>rect(428+i*15,310-up,8,45,"#aab3a2"))}
+      if(scene==3&&Math.random()<.01)tone(1400,.08,"sine",.15,600);
+      if(found&&T-found>3.5){if(scene==3){next();d=0}else next();return}}
+    else{rect(0,0,900,560,"#2b2520");rect(300,120,300,300,"#0c0908");
+      const s=.7+d*3,x=450+Math.sin(T*1.3)*170*(1-d),y=360+d*220,lit=!off&&Math.hypot(L[0]-x,L[1]-(y-80*s))<60+40*s;
+      if(!lit)d+=dt/(off?5:9);girl(x,y,s);
+      if(d>.5&&!flags.w){flags.w=1;say("don't look away")}
+      if(d>=1){flags.jump=T;shriek();return}
+      if(t>20){rect(0,0,900,560,"#000");text(t<23?"She's gone.":"…she's behind you.",290,30,t<23?"#999":"#c00");if(t>24.5){flags.jump=T;shriek()}return}}
+    if(off)r=1;
+    const sh=g.createRadialGradient(L[0],L[1],r*.2,L[0],L[1],r);sh.addColorStop(0,"rgba(0,0,0,0)");sh.addColorStop(1,"rgba(0,0,0,.98)");rect(0,0,900,560,sh);
+    if(scene==1&&T%4<1.6){const ex=120+(T/4|0)*277%660,ey=160+(T/4|0)*131%240;if(Math.hypot(L[0]-ex,L[1]-ey)>150){oval(ex,ey,6,3,"#e22");oval(ex+26,ey,6,3,"#e22")}}
+    text(scene<4?(found?"…":"Find the key 🗝"):"Don't look away",535,20)};
+  const start=sound=>{loud=sound;if(sound){ac=new(window.AudioContext||window.webkitAudioContext)();drone=ac.createOscillator();const a=ac.createGain();drone.type="sawtooth";drone.frequency.value=43;a.gain.value=.05;drone.connect(a).connect(ac.destination);drone.start()}
+    q("#hm").style.display="none";k.style.display="block";last=nowT();next();frame()};
+  q("#h1").onclick=()=>start(true);q("#h2").onclick=()=>start(false)}
+PLACES[5][3]=nightmare;
+ROOMS[5][3][0].l="Mystery door – go in, if you dare";
+// Additional interactive stations. Existing counters and saved entries remain available.
+function station(i,x,e,label,color,fn){ROOMS[i][3].push(SP(x,285,120,100,e,label,color,fn))}
+function activity(type,text){log(type,text);bump()}
+function choiceRoom(title,options,finish){let selected=[];openBox(`<h2>${title}</h2><div id="playPreview" style="background:#fff0e4;border-radius:16px;padding:30px;text-align:center;font-size:42px;min-height:80px">✨</div><div class="chips" id="playChoices"></div><input id="playNote" placeholder="Give it a name or leave a little note"><button id="playDone">Save our creation 💗</button>`);options.forEach(o=>{const b=document.createElement('button');b.className='chip';b.textContent=o;b.onclick=()=>{if(selected.includes(o))selected=selected.filter(v=>v!==o);else selected.push(o);$('playPreview').textContent=selected.join(' ')||'✨';b.style.background=selected.includes(o)?'#ffb1cf':''};$('playChoices').append(b)});$('playDone').onclick=()=>{if(!selected.length)return;finish(selected,$('playNote').value.trim());closeBox();toast('Saved in our little town 💗')}}
+station(0,125,'🥢','Build a bowl','#b5651d',()=>choiceRoom('🍜 Build your ramen',[...BROTHS,'🥚 Egg','🍥 Fish cake','🌽 Corn','🌶 Chili','🍄 Mushrooms','🥬 Greens'],(a,n)=>{S.ramen.push({name:n||'Our special ramen',feeling:n||'Made together',tags:a.join(', '),by:NAMES[me],date:today()});stamp(S);activity('ramen','Cooked '+(n||'a special bowl')+': '+a.join(', '))}));
+station(1,110,'💺','Movie night','#7952a0',()=>{let movies=S.movies.filter(m=>!m.watched);openBox(`<h2>🎬 Movie night</h2><select id="film" style="width:100%">${movies.map((m,i)=>`<option value="${i}">${esc(m.title)}</option>`).join('')}</select><p>Pick your seat and snack</p><select id="seat"><option>Front row</option><option>Middle row</option><option>Back row</option></select> <select id="pop"><option>Caramel popcorn</option><option>Cheese popcorn</option><option>Salted popcorn</option></select><p id="filmScreen" style="background:#251b40;color:white;padding:40px;text-align:center">🎞️</p><button id="ticket">Start movie night</button>`);$('ticket').onclick=()=>{if(!movies.length)return alert('Add a movie to the watchlist first!');const m=movies[+$('film').value];$('filmScreen').textContent='🎬 '+m.title+' · '+$('seat').value;activity('cinema','Movie night: '+m.title+' / '+$('seat').value+' / '+$('pop').value);$('ticket').disabled=true}});
+station(3,120,'🛒','Snack basket','#388e3c',()=>choiceRoom('🏪 Fill your basket',SNACKS,(a,n)=>{a.forEach(name=>S.snacks.push({name,kind:'found',by:NAMES[me],date:today()}));stamp(S);activity('snacks',n||'Shopping trip: '+a.join(', '))}));
+station(4,120,'💌','Seal a letter','#547db5',()=>{openBox('<h2>💌 A letter for your neighbour</h2><textarea id="letterNew" style="width:95%;height:150px" placeholder="Dear bestie..."></textarea><input type="date" id="letterDay"><button id="seal">Seal & send 💌</button>');$('letterDay').value=today();$('seal').onclick=()=>{const t=$('letterNew').value.trim();if(!t)return;S.letters.push({letter:t,unlock:$('letterDay').value||today(),by:NAMES[me]});stamp(S);activity('post','Sealed a letter 💌');closeBox();toast('Letter delivered!')}});
+station(6,360,'🎯','Claw challenge','#bd398e',()=>{let x=2,prizes=Array.from({length:5},()=>rnd(PLUSH)),target=Math.random()*5|0,done=false;openBox('<h2>🕹 Claw challenge</h2><p>Move the claw over a plushie and drop it. 5 coins per attempt.</p><div id="clawGrid" style="font-size:30px;text-align:center;white-space:pre;background:#eee0ff;padding:20px"></div><button id="cl">◀</button><button id="cr">▶</button><button id="cd">Drop claw</button><p id="clawResult"></p>');const draw=()=>$('clawGrid').textContent=Array.from({length:5},(_,i)=>i===x?'🪝':'　').join('')+'\n'+prizes.join('');draw();$('cl').onclick=()=>{x=Math.max(0,x-1);draw()};$('cr').onclick=()=>{x=Math.min(4,x+1);draw()};$('cd').onclick=()=>{if(done||S.coins<5)return $('clawResult').textContent='No more attempts / coins';done=true;S.coins-=5;if(x===target||Math.random()<.35){S.plush.push(prizes[x]);$('clawResult').textContent='You won '+prizes[x];activity('arcade','Won '+prizes[x])}else{$('clawResult').textContent='The claw slipped!';save()}$('cd').disabled=true}});
+station(7,110,'🎵','Rhythm game','#a2207f',()=>{let seq=Array.from({length:5},()=>rnd(['💗','⭐','🎵','🌈'])),i=0;openBox(`<h2>🎤 Stage challenge</h2><p>Tap the symbols in order!</p><div id="rhythm" style="font-size:34px">${seq.join(' ')}</div><div id="rhythmButtons"></div><p id="rhythmMsg"></p>`);['💗','⭐','🎵','🌈'].forEach(v=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>{if(i===seq.length)return;if(v!==seq[i]){i=0;$('rhythmMsg').textContent='Try again!'}else{i++;$('rhythmMsg').textContent=i===seq.length?'Encore! 🎉':'Perfect!';if(i===seq.length)activity('karaoke','Completed a stage challenge')}$('rhythm').textContent=seq.map((s,j)=>j<i?'✅':s).join(' ')};$('rhythmButtons').append(b)})});
+station(8,105,'🧁','Decorate cake','#d98e04',()=>choiceRoom('🎂 Cake decorating',['🍓','🍫','🍒','🌸','🕯️','🎀','🫐','🍬'],(a,n)=>activity('bakery','Decorated '+(n||'a cake')+' '+a.join(' '))));
+station(9,120,'🎞️','Photo ideas','#a86c91',()=>choiceRoom('📸 Photo booth challenge',['🤪 Silly face','💗 Heart pose','😱 Horror face','👯 Matching pose','🌸 Cute pose'],(a,n)=>activity('photos','Photo challenge: '+a.join(', ')+' '+n)));
+station(10,125,'🌠','Make a wish','#546e7a',()=>choiceRoom('🌌 Wish upon a star',['⭐','🌙','☄️','✨','💫'],(a,n)=>{S.memories.push({t:a.join(' ')+' '+(n||'A wish for us'),d:today()});stamp(S);activity('wish',n||'Made a wish')}));
+station(11,120,'👗','Style studio','#26a69a',()=>choiceRoom('👗 Outfit moodboard',['🎀','👑','🧢','🕶️','👚','👗','👜','👟'],(a,n)=>activity('style',(n||'Our outfit')+' '+a.join(' '))));
+station(12,125,'📚','Mystery shelf','#8d6e63',()=>{const p=rnd(['A book that feels like home','A book set in Japan','A book with a spooky secret','A book about lifelong friendship']);openBox(`<h2>📚 Mystery reading challenge</h2><p>${p}</p><input id="bookPick" placeholder="Your book recommendation"><button id="bookKeep">Save recommendation</button>`);$('bookKeep').onclick=()=>{const t=$('bookPick').value.trim();if(!t)return;S.books.push({title:t,note:p,by:NAMES[me]});stamp(S);activity('books','Recommended '+t);closeBox()}});
+station(13,125,'🌷','Garden journal','#388e3c',()=>choiceRoom('🌱 Our garden',['🌱','🌷','🌻','🌵','🪴','🌸'],(a,n)=>activity('garden',(n||'Garden diary')+' '+a.join(' '))));
+station(14,125,'🧳','Travel passport','#1976d2',()=>choiceRoom('🚌 Imaginary travel',['🇯🇵 Japan','🇰🇷 Korea','🇫🇷 France','🇮🇳 India','🇮🇹 Italy'],(a,n)=>{a.forEach(place=>S.trips.push({place,date:'',by:NAMES[me]}));stamp(S);activity('travel','Passport stamps: '+a.join(', ')+' '+n)}));
+station(15,125,'🗞️','Newsroom','#a0522d',()=>choiceRoom('📰 Write the town news',['😂 Breaking news','💗 Friendship update','🎉 Celebration','🔍 Investigation'],(a,n)=>{S.news.push({headline:a.join(' ')+' '+n,by:NAMES[me]});stamp(S);activity('news','Published a town story')}));
+BOOK.log[0]='📝 Town activity diary';
+
+ 
+// ======================================================
+// OUR LITTLE TOWN — INTERACTIVE GAME EXPANSION
+// ======================================================
+
+const GAME_STYLE = `
+  <style>
+    .game-board {
+      background: #fff0e8;
+      padding: 20px;
+      border-radius: 16px;
+      text-align: center;
+      margin: 12px 0;
+    }
+
+    .game-title {
+      color: #a43d68;
+      font-weight: bold;
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .game-tile {
+      background: #ffe0ec;
+      color: #553344;
+      font-size: 28px;
+      min-height: 60px;
+      border-radius: 12px;
+    }
+
+    .game-tile:hover {
+      transform: scale(1.05);
+    }
+
+    .game-progress {
+      background: #eee;
+      height: 16px;
+      border-radius: 20px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .game-progress div {
+      background: #ff6fa5;
+      height: 100%;
+      transition: width .25s;
+    }
+
+    .game-paper {
+      background: #fff9ed;
+      padding: 18px;
+      border: 1px solid #e4cda8;
+      border-radius: 10px;
+      margin: 12px 0;
+    }
+
+    .game-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      font: inherit;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      margin: 8px 0;
+    }
+  </style>
+`;
+
+function gameBox(html) {
+  return openBox(GAME_STYLE + html);
+}
+
+function gameReward(type, text, coins = 3) {
+  S.coins += coins;
+  activity(type, text);
+}
+
+function gameShuffle(arr) {
+  const a = [...arr];
+
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+
+  return a;
+}
+
+// ======================================================
+// 1. RAMEN SHOP — INTERACTIVE COOKING
+// ======================================================
+
+function ramenKitchen() {
+  let stage = 0;
+  let chops = 0;
+  let stirs = 0;
+  let broth = "";
+  let ingredients = [];
+
+  gameBox(`
+    <h2>🍜 Our Little Ramen Kitchen</h2>
+    <p>Every bowl has a little piece of us in it.</p>
+    <div class="game-board" id="kitchen"></div>
+    <div id="kitchenControls"></div>
+  `);
+
+  function render() {
+    const kitchen = $("kitchen");
+    const controls = $("kitchenControls");
+
+    if (stage === 0) {
+      kitchen.innerHTML = `
+        <div style="font-size:90px">🍲</div>
+        <h3>Choose your broth</h3>
+      `;
+
+      controls.innerHTML = BROTHS.map(b =>
+        `<button data-broth="${esc(b)}">${esc(b)}</button>`
+      ).join("");
+
+      controls.querySelectorAll("[data-broth]")
+        .forEach(b => {
+          b.onclick = () => {
+            broth = b.dataset.broth;
+            stage++;
+            render();
+          };
+        });
+    }
+
+    else if (stage === 1) {
+      kitchen.innerHTML = `
+        <div style="font-size:75px">🔪 🥕</div>
+        <h3>Chop the vegetables!</h3>
+        <div class="game-progress">
+          <div style="width:${chops * 10}%"></div>
+        </div>
+        ${chops}/10 chops
+      `;
+
+      controls.innerHTML =
+        `<button id="chop">🔪 Chop!</button>`;
+
+      $("chop").onclick = () => {
+        chops++;
+
+        if (chops >= 10) stage++;
+
+        render();
+      };
+    }
+
+    else if (stage === 2) {
+      kitchen.innerHTML = `
+        <div style="font-size:70px">🍜</div>
+        <h3>Add your toppings</h3>
+        <p>${esc(ingredients.join(", "))}</p>
+      `;
+
+      controls.innerHTML = `
+        <div id="toppings"></div>
+        <input id="customTopping"
+          placeholder="Add your own ingredient">
+        <button id="addTopping">Add ingredient</button>
+        <button id="nextCooking">Start cooking →</button>
+      `;
+
+      ["Egg", "Corn", "Mushrooms", "Chilli",
+       "Cheese", "Spring onion", "Tofu", "Seaweed"]
+        .forEach(t => {
+          const b = document.createElement("button");
+          b.textContent = t;
+
+          b.onclick = () => {
+            ingredients.push(t);
+            render();
+          };
+
+          $("toppings").append(b);
+        });
+
+      $("addTopping").onclick = () => {
+        const t = $("customTopping").value.trim();
+
+        if (t) ingredients.push(t);
+
+        render();
+      };
+
+      $("nextCooking").onclick = () => {
+        stage++;
+        render();
+      };
+    }
+
+    else if (stage === 3) {
+      kitchen.innerHTML = `
+        <div style="font-size:80px">
+          ${stirs % 2 ? "🥄🍲" : "🍲🥄"}
+        </div>
+        <h3>Stir your ramen!</h3>
+        <div class="game-progress">
+          <div style="width:${stirs / 15 * 100}%"></div>
+        </div>
+        ${stirs}/15 stirs
+      `;
+
+      controls.innerHTML =
+        `<button id="stir">🥄 Stir the pot</button>`;
+
+      $("stir").onclick = () => {
+        stirs++;
+
+        if (stirs >= 15) stage++;
+
+        render();
+      };
+    }
+
+    else {
+      kitchen.innerHTML = `
+        <div style="font-size:100px">🍜</div>
+        <h2>Your ramen is ready!</h2>
+        <p>${esc(broth)}</p>
+        <p>${esc(ingredients.join(", "))}</p>
+      `;
+
+      controls.innerHTML = `
+        <input id="ramenName"
+          placeholder="Name your ramen">
+        <textarea class="game-input" id="ramenFeeling"
+          rows="5"
+          placeholder="What are you feeling today?
+Write anything you want your best friend to know."></textarea>
+        <button id="serve">💗 Serve and save</button>
+      `;
+
+      $("serve").onclick = () => {
+        const name = $("ramenName").value.trim()
+          || "Our special ramen";
+
+        S.ramen.push({
+          name,
+          feeling: $("ramenFeeling").value,
+          tags: [broth, ...ingredients].join(", "),
+          by: NAMES[me],
+          date: today()
+        });
+
+        gameReward("ramen", "Cooked " + name, 5);
+        closeBox();
+      };
+    }
+  }
+
+  render();
+}
+
+// ======================================================
+// 2. CINEMA — PRIVATE MOVIE NIGHT
+// ======================================================
+
+function cinemaExperience() {
+  let seats = [];
+  let snack = "Popcorn";
+
+  gameBox(`
+    <h2>🎬 Our Private Cinema</h2>
+
+    <select class="game-input" id="movieChoice">
+      ${S.movies.map((m, i) =>
+        `<option value="${i}">${esc(m.title)}</option>`
+      ).join("")}
+    </select>
+
+    <input id="newMovie"
+      placeholder="Or enter another movie">
+
+    <div class="game-board"
+      style="background:#21192f;color:white">
+
+      <div style="background:white;color:#222;
+        padding:25px;border-radius:5px">
+        🎬 THE BIG SCREEN
+      </div>
+
+      <p>Choose two seats for us</p>
+
+      <div class="game-grid" id="cinemaSeats"></div>
+    </div>
+
+    <h3>Choose your movie snack</h3>
+    <div id="cinemaSnacks"></div>
+    <p id="seatInfo"></p>
+
+    <button id="printTicket">🎟 Book our tickets</button>
+  `);
+
+  for (let i = 0; i < 16; i++) {
+    const b = document.createElement("button");
+    b.className = "game-tile";
+    b.textContent = "💺";
+
+    b.onclick = () => {
+      if (seats.includes(i)) {
+        seats = seats.filter(s => s !== i);
+        b.textContent = "💺";
+        b.style.background = "#ffe0ec";
+      } else if (seats.length < 2) {
+        seats.push(i);
+        b.textContent = "💗";
+        b.style.background = "#ff6fa5";
+      }
+
+      $("seatInfo").textContent =
+        seats.length + "/2 seats reserved";
+    };
+
+    $("cinemaSeats").append(b);
+  }
+
+  ["🍿 Popcorn", "🍫 Chocolate",
+   "🥤 Cola", "🍜 Ramen"].forEach(s => {
+    const b = document.createElement("button");
+    b.textContent = s;
+
+    b.onclick = () => {
+      snack = s;
+
+      $("cinemaSnacks").querySelectorAll("button")
+        .forEach(x => x.style.background = "");
+
+      b.style.background = "#7d4ba0";
+    };
+
+    $("cinemaSnacks").append(b);
+  });
+
+  $("printTicket").onclick = () => {
+    if (seats.length !== 2)
+      return alert("Choose two seats!");
+
+    const title = $("newMovie").value.trim()
+      || S.movies[+$("movieChoice").value]?.title;
+
+    if (!title) return alert("Choose a movie!");
+
+    gameBox(`
+      <h2>🎟 Your cinema tickets</h2>
+
+      <div class="game-paper"
+        style="text-align:center;border:3px dashed #a43d68">
+        <h2>OUR LITTLE CINEMA</h2>
+        <div style="font-size:55px">🎬</div>
+        <h3>${esc(title)}</h3>
+        <p>Admit two: ${NAMES.join(" & ")}</p>
+        <p>Seats: ${seats.map(i => i + 1).join(", ")}</p>
+        <p>${esc(snack)}</p>
+        <p>${today()}</p>
+      </div>
+
+      <h3>After the movie</h3>
+      <input id="movieScare" type="number"
+        min="0" max="10" placeholder="Scare rating /10">
+
+      <textarea class="game-input" id="movieReview"
+        rows="4"
+        placeholder="Our review, funny reactions, etc."></textarea>
+
+      <button id="movieFinished">Save movie night 💗</button>
+    `);
+
+    $("movieFinished").onclick = () => {
+      const review = $("movieReview").value.trim();
+      const scare = Math.max(0, Math.min(10,
+        Number($("movieScare").value) || 0));
+
+      let movie = S.movies.find(m => m.title === title);
+
+      if (!movie) {
+        movie = {title, by: NAMES[me]};
+        S.movies.push(movie);
+      }
+
+      Object.assign(movie, {
+        watched: true,
+        watchedOn: today(),
+        scare: String(scare),
+        review
+      });
+
+      gameReward("cinema",
+        "Watched " + title + " — " + review, 4);
+
+      closeBox();
+    };
+  };
+}
+
+// ======================================================
+// 3. POST OFFICE — DESIGN YOUR OWN LETTER
+// ======================================================
+
+function letterStudio() {
+  let color = "#ffe0ec";
+  let sticker = "💌";
+
+  gameBox(`
+    <h2>📮 The Little Letter Studio</h2>
+
+    <div id="envelopePreview" class="game-board"
+      style="background:${color};font-size:75px">
+      💌
+    </div>
+
+    <h3>Choose your envelope</h3>
+    <div id="envelopeColors"></div>
+
+    <h3>Choose your stamp</h3>
+    <div id="letterStamps"></div>
+
+    <textarea class="game-input" id="studioLetter"
+      rows="9" placeholder="Dear bestie..."></textarea>
+
+    <label>When should this letter open?</label>
+    <input type="date" id="studioDate">
+
+    <button id="sendStudio">💌 Seal and deliver</button>
+  `);
+
+  $("studioDate").value = today();
+
+  COL.forEach(c => {
+    const b = document.createElement("button");
+
+    b.style.background = c;
+    b.style.width = "40px";
+    b.style.height = "40px";
+
+    b.onclick = () => {
+      color = c;
+      $("envelopePreview").style.background = c;
+    };
+
+    $("envelopeColors").append(b);
+  });
+
+  ["💌", "🐱", "🍜", "⭐", "🌷",
+   "🧸", "🦀", "🎀"].forEach(s => {
+    const b = document.createElement("button");
+    b.textContent = s;
+
+    b.onclick = () => {
+      sticker = s;
+      $("envelopePreview").textContent = s;
+    };
+
+    $("letterStamps").append(b);
+  });
+
+  $("sendStudio").onclick = () => {
+    const letter = $("studioLetter").value.trim();
+
+    if (!letter) return alert("Write something first!");
+
+    S.letters.push({
+      letter,
+      unlock: $("studioDate").value || today(),
+      envelope: color,
+      sticker,
+      by: NAMES[me]
+    });
+
+    gameReward("post", "Sent a special letter " + sticker);
+    closeBox();
+  };
+}
+
+// ======================================================
+// 4. ARCADE — MEMORY MATCHING GAME
+// ======================================================
+
+function memoryArcade() {
+  const symbols = [
+    "🍜", "🐱", "🦀", "🎀",
+    "🌷", "👻", "🧸", "⭐"
+  ];
+
+  const cards = gameShuffle([...symbols, ...symbols]);
+
+  let first = null;
+  let matched = [];
+  let locked = false;
+  let moves = 0;
+
+  gameBox(`
+    <h2>🕹 Bestie Memory Match</h2>
+    <p>Find all eight matching pairs!</p>
+    <p id="memoryScore">Moves: 0</p>
+    <div class="game-grid" id="memoryGrid"></div>
+    <div id="memoryWin"></div>
+  `);
+
+  const buttons = [];
+
+  cards.forEach((symbol, i) => {
+    const b = document.createElement("button");
+
+    b.className = "game-tile";
+    b.textContent = "❔";
+    buttons.push(b);
+
+    b.onclick = () => {
+      if (locked || matched.includes(i) || first === i)
+        return;
+
+      b.textContent = symbol;
+
+      if (first === null) {
+        first = i;
+        return;
+      }
+
+      moves++;
+      $("memoryScore").textContent = "Moves: " + moves;
+
+      if (cards[first] === symbol) {
+        matched.push(first, i);
+
+        buttons[first].style.background = "#c8efc5";
+        b.style.background = "#c8efc5";
+
+        first = null;
+
+        if (matched.length === cards.length) {
+          const prize = rnd(PLUSH);
+
+          S.plush.push(prize);
+
+          gameReward("arcade",
+            "Memory game completed in " + moves + " moves",
+            10);
+
+          $("memoryWin").innerHTML = `
+            <h2>🎉 You won!</h2>
+            <div style="font-size:60px">${prize}</div>
+            <p>+10 bonus coins and a new plushie!</p>
+            <button id="memoryAgain">Play again</button>
+          `;
+
+          $("memoryAgain").onclick = memoryArcade;
+        }
+      } else {
+        locked = true;
+        const old = first;
+
+        setTimeout(() => {
+          buttons[old].textContent = "❔";
+          b.textContent = "❔";
+          first = null;
+          locked = false;
+        }, 650);
+      }
+    };
+
+    $("memoryGrid").append(b);
+  });
+}
+
+// ======================================================
+// 5. ARCADE — REACTION GAME
+// ======================================================
+
+function reactionArcade() {
+  let ready = false;
+  let started = 0;
+  let timer;
+
+  gameBox(`
+    <h2>⚡ Bestie Reaction Challenge</h2>
+    <p>Wait until the board turns green, then tap!</p>
+
+    <button id="reactionBoard"
+      style="width:100%;height:200px;
+      background:#d95767;font-size:25px">
+      Wait...
+    </button>
+
+    <p id="reactionResult"></p>
+    <button id="reactionRestart">Play again</button>
+  `);
+
+  const board = $("reactionBoard");
+
+  timer = setTimeout(() => {
+    if (!board.isConnected) return;
+
+    ready = true;
+    started = performance.now();
+
+    board.style.background = "#43a047";
+    board.textContent = "TAP NOW!";
+  }, 1500 + Math.random() * 3500);
+
+  board.onclick = () => {
+    clearTimeout(timer);
+
+    if (!ready) {
+      board.textContent = "Too early! 😭";
+    } else {
+      const ms = Math.round(performance.now() - started);
+
+      board.textContent = ms + " ms";
+
+      $("reactionResult").textContent =
+        ms < 300 ? "Lightning fast! ⚡" : "Nice reaction!";
+
+      gameReward("arcade",
+        "Reaction time: " + ms + " ms", 3);
+    }
+
+    board.disabled = true;
+  };
+
+  $("reactionRestart").onclick = () => {
+    clearTimeout(timer);
+    reactionArcade();
+  };
+}
+
+// ======================================================
+// 6. KARAOKE — MUSICAL MEMORY GAME
+// ======================================================
+
+function karaokeStage() {
+  const symbols = ["💗", "⭐", "🎵", "🌈"];
+  let sequence = [];
+  let position = 0;
+  let level = 0;
+  let playing = false;
+
+  gameBox(`
+    <h2>🎤 Our Little Pop Stars</h2>
+
+    <div class="game-board"
+      style="background:#332049;color:white">
+
+      <div style="font-size:60px">🎤 👯 🎤</div>
+      <h3 id="stageLevel">Level 0</h3>
+      <div id="stageLights" style="font-size:65px">✨</div>
+    </div>
+
+    <p id="stageMessage">Watch the sequence carefully.</p>
+    <div id="stageButtons"></div>
+
+    <button id="stageStart">Start performance</button>
+  `);
+
+  const lights = $("stageLights");
+
+  async function nextLevel() {
+    playing = false;
+    level++;
+    position = 0;
+    sequence.push(rnd(symbols));
+
+    $("stageLevel").textContent = "Level " + level;
+    $("stageMessage").textContent = "Watch carefully!";
+
+    for (const s of sequence) {
+      if (!lights.isConnected) return;
+
+      lights.textContent = s;
+      await wait(550);
+
+      lights.textContent = "·";
+      await wait(220);
+    }
+
+    if (!lights.isConnected) return;
+
+    lights.textContent = "🎤";
+    $("stageMessage").textContent = "Your turn!";
+    playing = true;
+  }
+
+  symbols.forEach(s => {
+    const b = document.createElement("button");
+
+    b.textContent = s;
+    b.style.fontSize = "35px";
+
+    b.onclick = () => {
+      if (!playing) return;
+
+      if (s !== sequence[position]) {
+        playing = false;
+
+        $("stageMessage").textContent =
+          "Performance finished! Score: " + (level - 1);
+
+        gameReward("karaoke",
+          "Stage score: " + (level - 1),
+          Math.max(1, level - 1));
+
+        $("stageStart").disabled = false;
+        return;
+      }
+
+      position++;
+
+      if (position === sequence.length) {
+        playing = false;
+
+        $("stageMessage").textContent = "Encore!";
+
+        setTimeout(() => {
+          if (lights.isConnected) nextLevel();
+        }, 800);
+      }
+    };
+
+    $("stageButtons").append(b);
+  });
+
+  $("stageStart").onclick = () => {
+    sequence = [];
+    level = 0;
+    $("stageStart").disabled = true;
+    nextLevel();
+  };
+}
+
+// ======================================================
+// 7. BAKERY — CLICK-TO-DECORATE CAKE
+// ======================================================
+
+function cakeStudio() {
+  let frosting = "#ffb9d2";
+  let topping = "🍓";
+  let decorations = [];
+
+  gameBox(`
+    <h2>🎂 Our Little Cake Studio</h2>
+
+    <canvas id="cakeCanvas" width="420" height="300"
+      style="width:100%;background:#fff4e7;
+      border-radius:15px;cursor:crosshair"></canvas>
+
+    <h3>Choose frosting</h3>
+    <div id="frostingColors"></div>
+
+    <h3>Choose a decoration and tap the cake</h3>
+    <div id="cakeToppings"></div>
+
+    <input id="cakeName" placeholder="Name your cake">
+
+    <button id="undoCake">↩ Undo</button>
+    <button id="saveCake">💗 Save our cake</button>
+  `);
+
+  const canvas = $("cakeCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function drawCake() {
+    ctx.clearRect(0, 0, 420, 300);
+
+    ctx.fillStyle = "#ddd";
+    ctx.beginPath();
+    ctx.ellipse(210, 250, 175, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#c58c64";
+    ctx.fillRect(65, 115, 290, 125);
+
+    ctx.fillStyle = frosting;
+    ctx.fillRect(65, 105, 290, 110);
+
+    ctx.beginPath();
+    ctx.ellipse(210, 105, 145, 42, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fff";
+
+    for (let i = 0; i < 10; i++) {
+      ctx.beginPath();
+      ctx.arc(80 + i * 28, 215, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.font = "28px sans-serif";
+    ctx.textAlign = "center";
+
+    decorations.forEach(d => {
+      ctx.fillText(d.emoji, d.x, d.y);
+    });
+  }
+
+  COL.forEach(color => {
+    const b = document.createElement("button");
+
+    b.style.background = color;
+    b.style.width = "40px";
+    b.style.height = "40px";
+
+    b.onclick = () => {
+      frosting = color;
+      drawCake();
+    };
+
+    $("frostingColors").append(b);
+  });
+
+  ["🍓", "🍒", "🫐", "🍫", "🌸",
+   "🎀", "⭐", "🕯️", "🍬"].forEach(e => {
+    const b = document.createElement("button");
+    b.textContent = e;
+    b.style.fontSize = "25px";
+    b.onclick = () => topping = e;
+
+    $("cakeToppings").append(b);
+  });
+
+  canvas.onclick = e => {
+    const r = canvas.getBoundingClientRect();
+
+    decorations.push({
+      x: (e.clientX - r.left) * 420 / r.width,
+      y: (e.clientY - r.top) * 300 / r.height,
+      emoji: topping
+    });
+
+    drawCake();
+  };
+
+  $("undoCake").onclick = () => {
+    decorations.pop();
+    drawCake();
+  };
+
+  $("saveCake").onclick = () => {
+    const name = $("cakeName").value.trim()
+      || "Our friendship cake";
+
+    gameReward("bakery",
+      name + " decorated with " +
+      decorations.map(d => d.emoji).join(" "), 5);
+
+    closeBox();
+  };
+
+  drawCake();
+}
+
+// ======================================================
+// 8. PHOTO BOOTH — FRIENDSHIP CHALLENGES
+// ======================================================
+
+function photoChallenge() {
+  const challenges = [
+    "Recreate a childhood photograph.",
+    "Pretend you are both in a horror movie.",
+    "Make the ugliest faces possible.",
+    "Pose like two famous pop stars.",
+    "Recreate your Barbie era.",
+    "Pretend you are two suspicious detectives.",
+    "Make a heart together.",
+    "Pose like two cats judging everyone.",
+    "Pretend you just won a million rupees.",
+    "Take a photograph for your 80-year-old selves."
+  ];
+
+  let challenge = rnd(challenges);
+
+  gameBox(`
+    <h2>📸 Friendship Photo Challenge</h2>
+
+    <div class="game-board">
+      <div style="font-size:75px">📷</div>
+      <h3 id="photoTask">${esc(challenge)}</h3>
+    </div>
+
+    <button id="newPhotoTask">🎲 Another challenge</button>
+    <button id="takeChallengePhoto">📸 Open the camera</button>
+  `);
+
+  $("newPhotoTask").onclick = () => {
+    challenge = rnd(challenges);
+    $("photoTask").textContent = challenge;
+  };
+
+  $("takeChallengePhoto").onclick = () => {
+    log("photos", "Photo challenge: " + challenge);
+    booth();
+  };
+}
+
+// ======================================================
+// 9. ROOFTOP — DRAW CONSTELLATIONS
+// ======================================================
+
+function constellationStudio() {
+  let stars = [];
+
+  gameBox(`
+    <h2>🌌 A Little Piece of Our Universe</h2>
+    <p>Tap the sky to connect your own stars.</p>
+
+    <canvas id="constellation" width="480" height="300"
+      style="width:100%;border-radius:14px;
+      cursor:crosshair"></canvas>
+
+    <input id="constellationName"
+      placeholder="Name your constellation">
+
+    <textarea class="game-input" id="constellationWish"
+      rows="4" placeholder="A wish for our future..."></textarea>
+
+    <button id="undoStar">↩ Undo star</button>
+    <button id="saveConstellation">🌠 Save our constellation</button>
+  `);
+
+  const canvas = $("constellation");
+  const ctx = canvas.getContext("2d");
+
+  function skyDraw() {
+    ctx.fillStyle = "#101735";
+    ctx.fillRect(0, 0, 480, 300);
+
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = "#ffffff77";
+      ctx.fillRect(i * 137 % 480, i * 73 % 300, 2, 2);
+    }
+
+    ctx.strokeStyle = "#b6c7ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+
+    stars.forEach((s, i) => {
+      if (i === 0) ctx.moveTo(s.x, s.y);
+      else ctx.lineTo(s.x, s.y);
+    });
+
+    ctx.stroke();
+
+    ctx.font = "22px sans-serif";
+    ctx.textAlign = "center";
+
+    stars.forEach(s => {
+      ctx.fillText("⭐", s.x, s.y + 7);
+    });
+  }
+
+  canvas.onclick = e => {
+    const r = canvas.getBoundingClientRect();
+
+    stars.push({
+      x: (e.clientX - r.left) * 480 / r.width,
+      y: (e.clientY - r.top) * 300 / r.height
+    });
+
+    skyDraw();
+  };
+
+  $("undoStar").onclick = () => {
+    stars.pop();
+    skyDraw();
+  };
+
+  $("saveConstellation").onclick = () => {
+    if (!stars.length) return alert("Add some stars!");
+
+    const name = $("constellationName").value.trim()
+      || "Our universe";
+
+    const wish = $("constellationWish").value.trim();
+
+    S.memories.push({
+      t: "🌌 " + name + " — " + wish,
+      d: today(),
+      constellation: stars,
+      by: NAMES[me]
+    });
+
+    gameReward("rooftop", "Created " + name, 5);
+    closeBox();
+  };
+
+  skyDraw();
+}
+
+// ======================================================
+// 10. THRIFT SHOP — DRESS-UP STUDIO
+// ======================================================
+
+function fashionStudio() {
+  const outfits = ["👗", "👚", "🥻", "👘", "🧥"];
+  const hats = ["🎀", "👑", "🧢", "🎩", "🌸"];
+  const bags = ["👜", "🎒", "🛍️", "💐", "🧸"];
+  const shoes = ["👟", "👠", "👢", "🩰"];
+
+  let outfit = outfits[0];
+  let hat = hats[0];
+  let bag = bags[0];
+  let shoe = shoes[0];
+
+  gameBox(`
+    <h2>👗 Our Little Fashion Studio</h2>
+
+    <div class="game-board" id="fashionModel"
+      style="font-size:55px;line-height:1.1"></div>
+
+    <h3>Accessories</h3>
+    <div id="fashionHats"></div>
+
+    <h3>Outfits</h3>
+    <div id="fashionClothes"></div>
+
+    <h3>Bags</h3>
+    <div id="fashionBags"></div>
+
+    <h3>Shoes</h3>
+    <div id="fashionShoes"></div>
+
+    <input id="fashionName"
+      placeholder="Name your outfit">
+
+    <button id="saveFashion">💗 Save this look</button>
+  `);
+
+  function refresh() {
+    $("fashionModel").innerHTML = `
+      <div>${hat}</div>
+      <div>😊</div>
+      <div>${outfit} ${bag}</div>
+      <div>${shoe}</div>
+    `;
+  }
+
+  function options(id, values, setter) {
+    values.forEach(v => {
+      const b = document.createElement("button");
+      b.textContent = v;
+      b.style.fontSize = "28px";
+
+      b.onclick = () => {
+        setter(v);
+        refresh();
+      };
+
+      $(id).append(b);
+    });
+  }
+
+  options("fashionHats", hats, v => hat = v);
+  options("fashionClothes", outfits, v => outfit = v);
+  options("fashionBags", bags, v => bag = v);
+  options("fashionShoes", shoes, v => shoe = v);
+
+  $("saveFashion").onclick = () => {
+    const name = $("fashionName").value.trim()
+      || "Our fashion look";
+
+    gameReward("fashion",
+      name + " " + hat + outfit + bag + shoe);
+
+    closeBox();
+  };
+
+  refresh();
+}
+
+// ======================================================
+// 11. BOOKSTORE — HIDDEN BOOK HUNT
+// ======================================================
+
+function bookTreasure() {
+  const prompts = gameShuffle([
+    "A book that reminds you of me.",
+    "A story you wish we could live in.",
+    "A book that feels like home.",
+    "A book you want us to read together.",
+    "A story that made you cry.",
+    "A book about growing up.",
+    "A book with a beautiful world.",
+    "A book our childhood selves would love."
+  ]);
+
+  gameBox(`
+    <h2>📚 The Secret Bookshelf</h2>
+    <p>Pick a book to discover a hidden prompt.</p>
+
+    <div class="game-grid" id="secretBooks"></div>
+    <div id="bookPrompt"></div>
+  `);
+
+  prompts.forEach(prompt => {
+    const b = document.createElement("button");
+    b.className = "game-tile";
+    b.textContent = rnd(["📕", "📗", "📘", "📙"]);
+
+    b.onclick = () => {
+      $("bookPrompt").innerHTML = `
+        <div class="game-paper">
+          <h3>${esc(prompt)}</h3>
+          <input id="secretBookName"
+            placeholder="Book title">
+
+          <textarea class="game-input" id="secretBookNote"
+            rows="4"
+            placeholder="Why did you choose it?"></textarea>
+
+          <button id="saveSecretBook">Save book</button>
+        </div>
+      `;
+
+      $("saveSecretBook").onclick = () => {
+        const title = $("secretBookName").value.trim();
+
+        if (!title) return alert("Enter a book title!");
+
+        S.books.push({
+          title,
+          note: prompt + " " + $("secretBookNote").value,
+          by: NAMES[me]
+        });
+
+        gameReward("books", "Discovered " + title);
+        closeBox();
+      };
+    };
+
+    $("secretBooks").append(b);
+  });
+}
+
+// ======================================================
+// 12. PLANT SHOP — GROW A FRIENDSHIP FLOWER
+// ======================================================
+
+function flowerGarden() {
+  let growth = 0;
+  let flower = "🌷";
+  let finished = false;
+
+  const stages = ["🟫", "🌰", "🌱", "🌿", "🪴"];
+
+  gameBox(`
+    <h2>🌱 Our Friendship Garden</h2>
+
+    <h3>Choose your flower</h3>
+    <div id="flowerChoices"></div>
+
+    <div class="game-board">
+      <div id="flowerPlant" style="font-size:100px">🟫</div>
+
+      <div class="game-progress">
+        <div id="flowerProgress" style="width:0%"></div>
+      </div>
+
+      <p id="flowerMessage">Plant your first seed.</p>
+    </div>
+
+    <button id="flowerWater">🌰 Plant seed</button>
+    <input id="flowerName" placeholder="Name your flower">
+    <button id="keepFlower" disabled>Save flower 💗</button>
+  `);
+
+  ["🌷", "🌻", "🌹", "🌸", "🌼", "🌵"].forEach(e => {
+    const b = document.createElement("button");
+    b.textContent = e;
+    b.style.fontSize = "30px";
+
+    b.onclick = () => {
+      flower = e;
+
+      if (finished) $("flowerPlant").textContent = flower;
+    };
+
+    $("flowerChoices").append(b);
+  });
+
+  $("flowerWater").onclick = () => {
+    if (finished) return;
+
+    growth++;
+
+    $("flowerProgress").style.width = growth * 20 + "%";
+    $("flowerPlant").textContent = stages[growth] || flower;
+    $("flowerWater").textContent = "💧 Water our plant";
+
+    $("flowerMessage").textContent = [
+      "",
+      "Your seed is planted!",
+      "A tiny sprout!",
+      "Look at those leaves!",
+      "Almost ready!",
+      "Your flower has bloomed!"
+    ][growth];
+
+    if (growth >= 5) {
+      finished = true;
+      $("flowerWater").disabled = true;
+      $("keepFlower").disabled = false;
+    }
+  };
+
+  $("keepFlower").onclick = () => {
+    const name = $("flowerName").value.trim()
+      || "Our friendship flower";
+
+    gameReward("garden",
+      "Grew " + flower + " " + name, 5);
+
+    closeBox();
+  };
+}
+
+// ======================================================
+// 13. BUS STOP — VIRTUAL TRAVEL
+// ======================================================
+
+function travelAdventure() {
+  const destinations = [
+    ["🇯🇵 Japan", "🌸 🗻 🚄",
+      "Visit a cherry blossom park and try Japanese snacks."],
+    ["🇫🇷 France", "🗼 🥐 🎨",
+      "Explore art galleries and little bakeries."],
+    ["🇮🇹 Italy", "🍕 🏛️ 🍝",
+      "Eat pasta and explore beautiful old buildings."],
+    ["🇰🇷 South Korea", "🎵 🏙️ 🍜",
+      "Visit cafés, music stores and night markets."],
+    ["🇮🇳 India", "🏔️ 🛺 🌴",
+      "Explore somewhere new in our own country."]
+  ];
+
+  gameBox(`
+    <h2>🚌 The Anywhere Bus</h2>
+    <p>Where should we go today?</p>
+    <div id="travelDestinations"></div>
+  `);
+
+  destinations.forEach(d => {
+    const b = document.createElement("button");
+    b.textContent = d[0];
+    b.onclick = () => journey(d);
+
+    $("travelDestinations").append(b);
+  });
+
+  function journey(d) {
+    gameBox(`
+      <h2>🚌 Next stop: ${d[0]}</h2>
+
+      <div class="game-board" id="travelScene"
+        style="font-size:65px">🚌 🌳 🏠</div>
+
+      <div class="game-progress">
+        <div id="travelProgress" style="width:0%"></div>
+      </div>
+
+      <p id="travelMessage">Our adventure begins...</p>
+      <div id="travelControls"></div>
+    `);
+
+    let progress = 0;
+    const bar = $("travelProgress");
+
+    const timer = setInterval(() => {
+      if (!bar.isConnected) {
+        clearInterval(timer);
+        return;
+      }
+
+      progress += 10;
+      bar.style.width = progress + "%";
+
+      $("travelScene").textContent =
+        progress % 20 ? "🌳 🚌 🌲" : "🏠 🌳 🚌";
+
+      if (progress >= 100) {
+        clearInterval(timer);
+
+        $("travelScene").textContent = d[1];
+        $("travelMessage").textContent = d[2];
+
+        $("travelControls").innerHTML = `
+          <h3>Our imaginary travel diary</h3>
+
+          <textarea class="game-input" id="travelDiary"
+            rows="4"
+            placeholder="What would we do here together?"></textarea>
+
+          <button id="passportStamp">📕 Stamp our passport</button>
+        `;
+
+        $("passportStamp").onclick = () => {
+          S.trips.push({
+            place: d[0],
+            date: today(),
+            note: $("travelDiary").value,
+            virtual: true,
+            by: NAMES[me]
+          });
+
+          gameReward("travel",
+            "Virtual trip to " + d[0], 5);
+
+          closeBox();
+        };
+      }
+    }, 220);
+  }
+}
+
+// ======================================================
+// 14. NOTICEBOARD — CREATE A TOWN NEWSPAPER
+// ======================================================
+
+function newspaperStudio() {
+  let emoji = "📰";
+
+  gameBox(`
+    <h2>📰 The Little Town Times</h2>
+
+    <input id="paperHeadline" placeholder="Breaking news...">
+
+    <textarea class="game-input" id="paperStory"
+      rows="6"
+      placeholder="Write your article here"></textarea>
+
+    <h3>Choose your illustration</h3>
+    <div id="paperIllustrations"></div>
+
+    <div class="game-paper" id="paperPreview"
+      style="font-family:Georgia,serif"></div>
+
+    <button id="publishPaper">📰 Publish newspaper</button>
+  `);
+
+  function preview() {
+    $("paperPreview").innerHTML = `
+      <h2 style="text-align:center">THE LITTLE TOWN TIMES</h2>
+      <hr>
+      <p style="text-align:center">${today()}</p>
+      <h2>${esc($("paperHeadline").value || "Breaking News")}</h2>
+      <div style="font-size:70px;text-align:center">${emoji}</div>
+      <div style="white-space:pre-wrap">
+        ${esc($("paperStory").value || "Your story goes here...")}
+      </div>
+      <hr>
+      <i>Reported by ${esc(NAMES[me])}</i>
+    `;
+  }
+
+  ["📰", "🐱", "🍜", "🎂", "💗",
+   "🔍", "🏠", "🎉"].forEach(e => {
+    const b = document.createElement("button");
+    b.textContent = e;
+    b.onclick = () => {
+      emoji = e;
+      preview();
+    };
+
+    $("paperIllustrations").append(b);
+  });
+
+  $("paperHeadline").oninput = preview;
+  $("paperStory").oninput = preview;
+
+  $("publishPaper").onclick = () => {
+    const headline = $("paperHeadline").value.trim();
+
+    if (!headline) return alert("Write a headline!");
+
+    S.news.push({
+      headline,
+      story: $("paperStory").value,
+      illustration: emoji,
+      by: NAMES[me]
+    });
+
+    gameReward("news", "Published: " + headline);
+    closeBox();
+  };
+
+  preview();
+}
+
+// ======================================================
+// 15. APARTMENTS — HIDDEN OBJECT TREASURE HUNT
+// ======================================================
+
+function apartmentTreasure() {
+  const treasures = [
+    "🍜", "🐱", "🦀", "🎀", "⭐"
+  ];
+
+  const hidden = gameShuffle([
+    ...treasures,
+    ...Array(15).fill("")
+  ]);
+
+  let found = 0;
+
+  gameBox(`
+    <h2>🏠 Childhood Treasure Hunt</h2>
+
+    <p>Search the little boxes to find five treasures
+      from our friendship.</p>
+
+    <h3 id="treasureCount">Found: 0/5</h3>
+
+    <div class="game-grid" id="treasureGrid"></div>
+
+    <div id="treasureReward"></div>
+  `);
+
+  hidden.forEach(item => {
+    const b = document.createElement("button");
+
+    b.className = "game-tile";
+    b.textContent = "📦";
+
+    b.onclick = () => {
+      b.disabled = true;
+
+      if (item) {
+        b.textContent = item;
+        b.style.background = "#c9f1cf";
+        found++;
+
+        $("treasureCount").textContent =
+          "Found: " + found + "/5";
+      } else {
+        b.textContent = "·";
+        b.style.background = "#ddd";
+      }
+
+      if (found === 5) {
+        gameReward("home",
+          "Found all five friendship treasures", 10);
+
+        $("treasureReward").innerHTML = `
+          <h2>🎉 All treasures found!</h2>
+          <p>Some things never stop feeling like home.</p>
+          <p>+10 bonus coins</p>
+        `;
+      }
+    };
+
+    $("treasureGrid").append(b);
+  });
+}
+
+// ======================================================
+// INSTALL THE NEW INTERACTIVE STATIONS
+// ======================================================
+
+// 7-Eleven (3), Cat Café (2) and Haunted House (5)
+// are deliberately excluded.
+
+station(0, 650, "🍳", "Cooking kitchen",
+  "#c0392b", ramenKitchen);
+
+station(1, 650, "🎟️", "Private cinema",
+  "#7952a0", cinemaExperience);
+
+station(4, 650, "✉️", "Letter studio",
+  "#547db5", letterStudio);
+
+station(6, 110, "🧩", "Memory match",
+  "#16a085", memoryArcade);
+
+station(6, 650, "⚡", "Reaction game",
+  "#bd398e", reactionArcade);
+
+station(7, 650, "🎤", "Concert stage",
+  "#a2207f", karaokeStage);
+
+station(8, 650, "🎂", "Cake studio",
+  "#d98e04", cakeStudio);
+
+station(9, 650, "📸", "Photo challenge",
+  "#a86c91", photoChallenge);
+
+station(10, 650, "🌌", "Constellation maker",
+  "#546e7a", constellationStudio);
+
+station(11, 650, "👗", "Dress-up studio",
+  "#26a69a", fashionStudio);
+
+station(12, 650, "📚", "Secret bookshelf",
+  "#8d6e63", bookTreasure);
+
+station(13, 650, "🌷", "Grow a flower",
+  "#388e3c", flowerGarden);
+
+station(14, 650, "🌍", "Anywhere bus",
+  "#1976d2", travelAdventure);
+
+station(15, 650, "📰", "Newspaper studio",
+  "#a0522d", newspaperStudio);
+
+// Add an apartment treasure-hunt button.
+
+const treasureButton = document.createElement("button");
+
+treasureButton.textContent = "🎁 Treasure hunt";
+
+treasureButton.onclick = apartmentTreasure;
+
+$("hbar").append(treasureButton);
+
+// ======================================================
+// END OF INTERACTIVE GAME EXPANSION
+// ======================================================
+
+
+// ======================================================
+// CUSTOM THRIFT SHOP & PERSONAL WARDROBES
+// ======================================================
+
+function customThriftShop() {
+
+  let category = "Clothing";
+  let emoji = "👗";
+
+  const categories = [
+    ["👗", "Clothing"],
+    ["👟", "Shoes"],
+    ["👜", "Bags"],
+    ["🎀", "Accessories"],
+    ["💍", "Jewellery"],
+    ["💄", "Makeup"],
+    ["🛋️", "Furniture"],
+    ["🧸", "Toys"],
+    ["🎁", "Gifts"],
+    ["✨", "Other"]
+  ];
+
+  // Store shop items using the existing shared
+  // news collection, so server.py needs no new list.
+
+  const shopItems = () =>
+    S.news.filter(x => x.kind === "thrift_item");
+
+  const purchases = () =>
+    S.news.filter(x =>
+      x.kind === "thrift_purchase" &&
+      x.owner === NAMES[me] &&
+      !x.sold
+    );
+
+  gameBox(`
+    <h2>👗 Our Little Thrift Boutique</h2>
+
+    <div style="background:#e2f4eb;
+      border-radius:15px;padding:20px;
+      text-align:center">
+
+      <div style="font-size:45px">
+        👗 👜 🎀 👠 🧸
+      </div>
+
+      <h3>Anything you can imagine,
+      you can find here.</h3>
+
+      <p id="thriftBalance"></p>
+    </div>
+
+    <div class="bar">
+      <button id="browseThrift">🛍 Browse shop</button>
+      <button id="createThrift">✨ Create an item</button>
+      <button id="wardrobeThrift">👗 My wardrobe</button>
+    </div>
+
+    <div id="thriftContent"></div>
+  `);
+
+  function balance() {
+    $("thriftBalance").textContent =
+      NAMES[me] + "'s shopping balance: " +
+      S.coins + " 🪙 (shared town coins)";
+  }
+
+  // --------------------------------------------------
+  // CREATE ANY ITEM
+  // --------------------------------------------------
+
+  function createItem() {
+
+    $("thriftContent").innerHTML = `
+      <h3>✨ Design something new</h3>
+
+      <div id="thriftPreview"
+        style="background:#fff0f5;
+        padding:20px;border-radius:15px;
+        text-align:center">
+
+        <div id="thriftEmojiPreview"
+          style="font-size:85px">👗</div>
+
+        <h3 id="thriftNamePreview">
+          Your new creation
+        </h3>
+
+        <p id="thriftPricePreview">5 🪙</p>
+      </div>
+
+      <h3>Choose a category</h3>
+
+      <div class="chips" id="thriftCategories"></div>
+
+      <input id="customThriftCategory"
+        placeholder="Or type your own category">
+
+      <h3>What do you want?</h3>
+
+      <input id="thriftItemName"
+        placeholder="Type literally anything you want">
+
+      <h3>Choose its appearance</h3>
+
+      <div class="chips" id="thriftIcons"></div>
+
+      <input id="customThriftEmoji"
+        placeholder="Or type your own emoji">
+
+      <h3>Description</h3>
+
+      <textarea id="thriftDescription"
+        class="game-input" rows="4"
+        placeholder="Describe the colour, style,
+        design or anything special about this item...">
+      </textarea>
+
+      <h3>Set its price</h3>
+
+      <input id="thriftPrice"
+        type="number" min="1" max="99999" value="5">
+
+      <div class="bar">
+        <button id="addThriftItem">
+          🏷 Add to shop
+        </button>
+
+        <button id="buyCustomThrift"
+          style="background:#388e3c">
+          🛒 Create and buy
+        </button>
+      </div>
+    `;
+
+    $("thriftDescription").value = "";
+
+    const refreshPreview = () => {
+
+      $("thriftEmojiPreview").textContent =
+        $("customThriftEmoji").value.trim() || emoji;
+
+      $("thriftNamePreview").textContent =
+        $("thriftItemName").value.trim() ||
+        "Your new creation";
+
+      $("thriftPricePreview").textContent =
+        $("thriftPrice").value + " 🪙";
+    };
+
+    categories.forEach(([icon, name]) => {
+
+      const b = document.createElement("button");
+
+      b.className = "chip";
+      b.style.fontSize = "14px";
+      b.textContent = icon + " " + name;
+
+      b.onclick = () => {
+        category = name;
+        emoji = icon;
+
+        $("customThriftCategory").value = "";
+        $("customThriftEmoji").value = "";
+
+        refreshPreview();
+      };
+
+      $("thriftCategories").append(b);
+    });
+
+    [
+      "👗", "👚", "👖", "🧥", "🥻", "👘",
+      "👠", "👟", "👢", "🩰", "👜", "🎒",
+      "🎀", "👑", "🕶️", "🎩", "🧢", "💍",
+      "💄", "🧸", "🦀", "🐱", "🛋️", "🪴",
+      "🪞", "🛏️", "🎁", "📚", "🎧", "✨"
+    ].forEach(icon => {
+
+      const b = document.createElement("button");
+
+      b.className = "chip";
+      b.textContent = icon;
+      b.style.fontSize = "26px";
+
+      b.onclick = () => {
+        emoji = icon;
+        $("customThriftEmoji").value = "";
+        refreshPreview();
+      };
+
+      $("thriftIcons").append(b);
+    });
+
+    $("thriftItemName").oninput = refreshPreview;
+    $("thriftPrice").oninput = refreshPreview;
+    $("customThriftEmoji").oninput = refreshPreview;
+
+    function saveItem(buyNow) {
+
+      const name = $("thriftItemName").value.trim();
+      const price = Number($("thriftPrice").value);
+
+      if (!name)
+        return alert("Give your item a name!");
+
+      if (!Number.isInteger(price) ||
+          price < 1 || price > 99999)
+        return alert("Enter a valid price!");
+
+      if (buyNow && S.coins < price)
+        return alert("Not enough town coins!");
+
+      const item = {
+        id: uid(),
+        kind: "thrift_item",
+        name,
+        category:
+          $("customThriftCategory").value.trim()
+          || category,
+        emoji:
+          $("customThriftEmoji").value.trim()
+          || emoji,
+        description:
+          $("thriftDescription").value.trim(),
+        price,
+        by: NAMES[me],
+        date: today()
+      };
+
+      S.news.push(item);
+
+      if (buyNow) {
+        purchase(item);
+      } else {
+        log("thrift",
+          NAMES[me] + " designed " + name);
+
+        save();
+
+        alert("Your item is now available in our shop!");
+        browse();
+      }
+    }
+
+    $("addThriftItem").onclick = () => saveItem(false);
+    $("buyCustomThrift").onclick = () => saveItem(true);
+  }
+
+  // --------------------------------------------------
+  // PURCHASE AN ITEM
+  // --------------------------------------------------
+
+  function purchase(item) {
+
+    if (S.coins < item.price)
+      return alert("Not enough coins! 🪙");
+
+    S.coins -= item.price;
+
+    S.news.push({
+      id: uid(),
+      kind: "thrift_purchase",
+      itemId: item.id,
+      name: item.name,
+      emoji: item.emoji,
+      category: item.category,
+      description: item.description,
+      price: item.price,
+      owner: NAMES[me],
+      by: NAMES[me],
+      sold: false,
+      date: today()
+    });
+
+    log("thrift",
+      NAMES[me] + " bought " + item.name +
+      " for " + item.price + " coins");
+
+    save();
+    draw();
+    balance();
+
+    alert("🛍️ " + item.name +
+      " is now in your wardrobe!");
+
+    wardrobe();
+  }
+
+  // --------------------------------------------------
+  // BROWSE THE SHARED SHOP
+  // --------------------------------------------------
+
+  function browse() {
+
+    balance();
+
+    $("thriftContent").innerHTML = `
+      <h3>🛍 Our boutique collection</h3>
+
+      <input id="thriftSearch"
+        placeholder="Search for anything...">
+
+      <div id="thriftShelves"
+        style="display:grid;
+        grid-template-columns:repeat(2,1fr);
+        gap:10px">
+      </div>
+
+      <button id="cantFind">
+        ✨ Can't find it? Create it!
+      </button>
+    `;
+
+    function render() {
+
+      const query =
+        $("thriftSearch").value.toLowerCase();
+
+      const items = shopItems().filter(item =>
+        [item.name, item.category, item.description]
+          .join(" ")
+          .toLowerCase()
+          .includes(query)
+      );
+
+      $("thriftShelves").replaceChildren();
+
+      if (!items.length) {
+        $("thriftShelves").textContent =
+          "Nothing here yet. Create something new!";
+      }
+
+      items.forEach(item => {
+
+        const card = document.createElement("div");
+
+        card.style.cssText = `
+          background:#fff0f5;
+          border:1px solid #efd3e1;
+          border-radius:14px;
+          padding:15px;
+          text-align:center;
+          overflow-wrap:anywhere;
+        `;
+
+        card.innerHTML = `
+          <div style="font-size:55px">
+            ${esc(item.emoji)}
+          </div>
+
+          <h3>${esc(item.name)}</h3>
+
+          <p>${esc(item.category)}</p>
+
+          <p class="small">
+            ${esc(item.description || "")}
+          </p>
+
+          <b>${item.price} 🪙</b>
+
+          <p class="small">
+            Designed by ${esc(item.by)}
+          </p>
+        `;
+
+        const buy = document.createElement("button");
+
+        buy.textContent = "🛒 Buy";
+        buy.style.background = "#388e3c";
+
+        buy.onclick = () => purchase(item);
+
+        card.append(buy);
+        $("thriftShelves").append(card);
+      });
+    }
+
+    $("thriftSearch").oninput = render;
+    $("cantFind").onclick = createItem;
+
+    render();
+  }
+
+  // --------------------------------------------------
+  // PERSONAL WARDROBE
+  // --------------------------------------------------
+
+  function wardrobe() {
+
+    balance();
+
+    $("thriftContent").innerHTML = `
+      <h3>${esc(NAMES[me])}'s little wardrobe</h3>
+
+      <div style="background:#e8d6ff;
+        border-radius:15px;padding:20px;
+        text-align:center;font-size:60px">
+
+        <div>${esc(S.hat[me] || "🎀")}</div>
+        <div>😊</div>
+        <div>👗</div>
+        <div>👟</div>
+      </div>
+
+      <div id="wardrobeItems"></div>
+
+      <button id="removeAccessory">
+        Remove worn accessory
+      </button>
+
+      <button id="backToThrift">
+        🛍 Continue shopping
+      </button>
+    `;
+
+    const items = purchases();
+
+    if (!items.length) {
+      $("wardrobeItems").innerHTML =
+        "<p>Your wardrobe is empty!</p>";
+    }
+
+    items.forEach(item => {
+
+      const card = document.createElement("div");
+
+      card.className = "game-paper";
+
+      card.innerHTML = `
+        <div style="font-size:45px">
+          ${esc(item.emoji)}
+        </div>
+
+        <h3>${esc(item.name)}</h3>
+
+        <p>${esc(item.description || "")}</p>
+
+        <p>Purchased for ${item.price} 🪙</p>
+      `;
+
+      const wear = document.createElement("button");
+
+      wear.textContent = "✨ Wear on character";
+
+      wear.onclick = () => {
+
+        S.hat[me] = item.emoji;
+
+        save();
+        draw();
+        wardrobe();
+      };
+
+      const sell = document.createElement("button");
+
+      const refund = Math.floor(item.price / 2);
+
+      sell.textContent = "Sell for " + refund + " 🪙";
+      sell.style.background = "#a16b6b";
+
+      sell.onclick = () => {
+
+        const current = S.news.find(x =>
+          x.id === item.id && !x.sold
+        );
+
+        if (!current) return;
+
+        if (!confirm("Sell " + current.name + "?"))
+          return;
+
+        current.sold = true;
+        S.coins += refund;
+
+        if (S.hat[me] === current.emoji)
+          S.hat[me] = "";
+
+        log("thrift", "Sold " + current.name);
+
+        save();
+        draw();
+        wardrobe();
+      };
+
+      card.append(wear, sell);
+      $("wardrobeItems").append(card);
+    });
+
+    $("removeAccessory").onclick = () => {
+      S.hat[me] = "";
+      save();
+      draw();
+      wardrobe();
+    };
+
+    $("backToThrift").onclick = browse;
+  }
+
+  $("browseThrift").onclick = browse;
+  $("createThrift").onclick = createItem;
+  $("wardrobeThrift").onclick = wardrobe;
+
+  balance();
+  browse();
+}
+
+// ======================================================
+// ADD CUSTOM SHOP TO THE THRIFT STORE
+// ======================================================
+
+station(
+  11,
+  390,
+  "🛍️",
+  "Custom boutique",
+  "#a35d91",
+  customThriftShop
+);
+
+// ======================================================
+// END OF CUSTOM THRIFT SHOP
+// ======================================================
+
+
+// ======================================================
+// FIX OVERLAPPING ACTIVITY STATIONS
+// ======================================================
+
+const protectedRooms = new Set([2, 3, 5]);
+
+function fixActivityLayout() {
+
+  ROOMS.forEach((room, index) => {
+
+    // Keep Cat Cafe, 7-Eleven and Haunted House unchanged.
+    if (protectedRooms.has(index)) return;
+
+    const spots = room[3];
+    const count = spots.length;
+
+    if (!count) return;
+
+    // Available space, excluding the exit.
+    const left = 110;
+    const right = 850;
+    const available = right - left;
+
+    // Equal spacing between all activities.
+    const gap = 26;
+
+    const width = Math.min(
+      200,
+      (available - gap * (count - 1)) / count
+    );
+
+    const totalWidth =
+      count * width + (count - 1) * gap;
+
+    const startX =
+      left + (available - totalWidth) / 2;
+
+    spots.forEach((spot, i) => {
+
+      spot.x = startX + i * (width + gap);
+      spot.y = 345;
+      spot.w = width;
+      spot.h = 90;
+
+      // Update the avatar's walking destination.
+      spot.ax = spot.x + spot.w / 2;
+
+    });
+
+  });
+
+}
+
+fixActivityLayout();
+
+// Find only the closest interactive station.
+function closestTownActivity() {
+
+  if (PL < 0 || !hs) return -1;
+
+  const spots = ROOMS[PL][3];
+
+  let nearest = -1;
+  let bestDistance = Infinity;
+
+  spots.forEach((spot, i) => {
+
+    const distance = Math.abs(hs.x - spot.ax);
+
+    if (
+      distance <= spot.w / 2 + 20 &&
+      distance < bestDistance
+    ) {
+      nearest = i;
+      bestDistance = distance;
+    }
+
+  });
+
+  return nearest;
+}
+
+// ======================================================
+// END OF ACTIVITY POSITION FIX
+// ======================================================
+
+
+// ====================================================
+// HAUNTED HOUSE — SECRET BEST FRIEND RESCUE
+// ====================================================
+
+let ghostEncounter = false;
+
+// Hanuman Chalisa background music
+const rescueMusic = new Audio("./hanuman-chalisa.mp3");
+rescueMusic.loop = true;
+rescueMusic.volume = 0.65;
+
+const hauntedOriginalClose = closeHouse;
+const hauntedOriginalGoPlace = goPlace;
+
+// ---------- Visual styling ----------
+
+const horrorStyle = document.createElement("style");
+
+horrorStyle.textContent = `
+  #ghostRescue {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #050505;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    text-align: center;
+    font-family: Georgia, serif;
+    padding: 16px;
+    box-sizing: border-box;
+  }
+
+  #rescueCanvas {
+    width: min(900px, 95vw);
+    height: auto;
+    max-height: 65vh;
+    object-fit: contain;
+    border-radius: 12px;
+  }
+
+  #ghostMessage {
+    font-size: clamp(20px, 4vw, 32px);
+    margin: 14px 0;
+    color: #eee;
+  }
+
+  #sosButton {
+    background: #b90019;
+    color: white;
+    font-size: 22px;
+    font-weight: bold;
+    padding: 18px 32px;
+    border-radius: 12px;
+    border: 2px solid #ff6978;
+    box-shadow: 0 0 25px #b9001955;
+    cursor: pointer;
+  }
+
+  #sosButton:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+
+  #safeExit {
+    background: #e99ab7;
+    padding: 14px 26px;
+    font-size: 18px;
+    margin: 12px;
+  }
+
+  #rescueMute {
+    background: #333;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+`;
+
+document.head.appendChild(horrorStyle);
+
+// ---------- Jumpscare and rescue ----------
+
+function hauntedExitEncounter(destination) {
+
+  if (ghostEncounter) return;
+
+  ghostEncounter = true;
+
+  const player = me;
+  const rescuer = 1 - player;
+
+  const overlay = document.createElement("div");
+
+  overlay.id = "ghostRescue";
+
+  overlay.innerHTML = `
+    <canvas id="rescueCanvas"
+      width="900" height="560"></canvas>
+
+    <h2 id="ghostMessage">
+      The door won't open...
+    </h2>
+
+    <p id="ghostSubtitle">
+      Something is standing behind you.
+    </p>
+
+    <button id="sosButton" hidden>
+      🆘 SOS — Call ${esc(NAMES[rescuer])}
+    </button>
+
+    <button id="safeExit" hidden>
+      💗 Leave together
+    </button>
+
+    <button id="rescueMute">
+      🔊 Mute sound
+    </button>
+
+    <p id="rescueAudioStatus"
+       style="font-size:12px;color:#aaa"></p>
+  `;
+
+  document.body.appendChild(overlay);
+
+  const canvas = $("rescueCanvas");
+  const g = canvas.getContext("2d");
+
+  let phase = "door";
+  let frameID;
+  let phaseStart = performance.now();
+  let muted = false;
+  let audioContext = null;
+  let completed = false;
+
+  function changePhase(next) {
+    phase = next;
+    phaseStart = performance.now();
+  }
+
+  // ---------- Horror sound effects ----------
+
+  function scarySound() {
+
+    if (muted) return;
+
+    try {
+
+      const AC = window.AudioContext ||
+                 window.webkitAudioContext;
+
+      if (!AC) return;
+
+      audioContext = audioContext || new AC();
+      audioContext.resume().catch(() => {});
+
+      [180, 390, 720].forEach((freq, i) => {
+
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const t = audioContext.currentTime;
+
+        osc.type = i === 0 ? "sine" : "sawtooth";
+
+        osc.frequency.setValueAtTime(freq, t);
+
+        osc.frequency.exponentialRampToValueAtTime(
+          freq / 3, t + 0.7
+        );
+
+        gain.gain.setValueAtTime(0.045, t);
+
+        gain.gain.exponentialRampToValueAtTime(
+          0.001, t + 0.8
+        );
+
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+
+        osc.start(t);
+        osc.stop(t + 0.8);
+
+      });
+
+    } catch (error) {}
+
+  }
+
+  // ---------- Drawing helpers ----------
+
+  function ellipse(x, y, rx, ry, color) {
+
+    g.fillStyle = color;
+    g.beginPath();
+    g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    g.fill();
+
+  }
+
+  function write(text, x, y, size, color) {
+
+    g.textAlign = "center";
+    g.font = `bold ${size}px Georgia`;
+    g.fillStyle = color;
+    g.fillText(text, x, y);
+
+  }
+
+  // ---------- Haunted corridor ----------
+
+  function drawCorridor(safe = false) {
+
+    const bg = g.createLinearGradient(0, 0, 0, 560);
+
+    bg.addColorStop(0, safe ? "#766252" : "#080609");
+    bg.addColorStop(1, safe ? "#c9a77b" : "#211a1a");
+
+    g.fillStyle = bg;
+    g.fillRect(0, 0, 900, 560);
+
+    g.strokeStyle = safe ? "#8e7259" : "#342828";
+    g.lineWidth = 3;
+
+    [[0,0],[900,0],[0,560],[900,560]]
+      .forEach(([x,y]) => {
+
+        g.beginPath();
+        g.moveTo(x,y);
+        g.lineTo(450,250);
+        g.stroke();
+
+      });
+
+    g.fillStyle = "#21140f";
+    g.fillRect(350,100,200,330);
+
+    g.fillStyle = safe ? "#ffda91" : "#080505";
+    g.fillRect(370,120,160,290);
+
+    ellipse(510,280,6,6,"#bd9a56");
+
+    write("EXIT",450,85,22,
+      safe ? "#caffb5" : "#a60000");
+
+    for (let i = 0; i < 8; i++) {
+
+      g.strokeStyle = "#ffffff09";
+      g.beginPath();
+      g.moveTo(0,440+i*17);
+      g.lineTo(900,440+i*17);
+      g.stroke();
+
+    }
+
+  }
+
+  // ---------- Scary ghost ----------
+
+  function drawGhost(x, y, scale, opacity = 1) {
+
+    g.save();
+
+    g.translate(x,y);
+    g.scale(scale,scale);
+    g.globalAlpha = opacity;
+
+    // Shadow
+    ellipse(0,105,75,15,"#0009");
+
+    // Long black hair
+    ellipse(0,-95,60,83,"#030303");
+
+    g.fillStyle = "#050505";
+    g.fillRect(-58,-95,116,170);
+
+    // Torn white dress
+    g.fillStyle = "#c3c0b8";
+    g.beginPath();
+    g.moveTo(-27,-45);
+    g.lineTo(27,-45);
+    g.lineTo(70,100);
+    g.lineTo(35,84);
+    g.lineTo(10,108);
+    g.lineTo(-20,88);
+    g.lineTo(-65,105);
+    g.closePath();
+    g.fill();
+
+    // Pale face
+    ellipse(0,-90,38,51,"#d5d2c8");
+
+    // Hollow eyes
+    ellipse(-15,-98,12,18,"#050505");
+    ellipse(15,-98,12,18,"#050505");
+
+    // Tiny glowing pupils
+    ellipse(-15,-98,3,3,"#d50000");
+    ellipse(15,-98,3,3,"#d50000");
+
+    // Open mouth
+    ellipse(0,-64,12,20,"#100000");
+
+    // Hair covering face
+    g.fillStyle = "#050505";
+    g.fillRect(-43,-139,12,110);
+    g.fillRect(30,-139,14,110);
+
+    g.restore();
+
+  }
+
+  // ---------- Golden protective light ----------
+
+  function protectionLight(x,y,radius) {
+
+    const glow = g.createRadialGradient(
+      x,y,5,x,y,radius
+    );
+
+    glow.addColorStop(0,"#fff4bdcc");
+    glow.addColorStop(0.4,"#ffb52e66");
+    glow.addColorStop(1,"#ffb52e00");
+
+    g.fillStyle = glow;
+
+    g.fillRect(
+      x-radius,y-radius,
+      radius*2,radius*2
+    );
+
+  }
+
+  // ---------- Animation ----------
+
+  function animateRescue(now) {
+
+    if (!overlay.isConnected) return;
+
+    const elapsed = (now-phaseStart)/1000;
+
+    drawCorridor(phase === "safe");
+
+    if (phase === "door") {
+
+      hpAv(g,player,450,470,1,false,now/1000);
+
+      if (elapsed > 1.2) {
+
+        changePhase("jump");
+
+        scarySound();
+
+        $("ghostMessage").textContent =
+          "DON'T TURN AROUND.";
+
+        $("ghostSubtitle").textContent = "";
+
+      }
+
+    }
+
+    else if (phase === "jump") {
+
+      g.fillStyle = "#030303";
+      g.fillRect(0,0,900,560);
+
+      // Ghost rushes towards the screen.
+      const scale = 1 + Math.min(elapsed*7,4);
+
+      drawGhost(450,480,scale);
+
+      if (elapsed > 1.1) {
+
+        changePhase("trapped");
+
+        $("ghostMessage").textContent =
+          "YOU ARE NOT ALONE.";
+
+        $("ghostSubtitle").textContent =
+          "The ghost is blocking the exit.";
+
+        $("sosButton").hidden = false;
+
+      }
+
+    }
+
+    else if (phase === "trapped") {
+
+      drawGhost(
+        450,
+        300 + Math.sin(now/350)*9,
+        1.65
+      );
+
+      hpAv(g,player,240,475,1,false,now/1000);
+
+      write("HELP!",240,390,23,"#ffb3b3");
+
+    }
+
+    else if (phase === "arrival") {
+
+      drawGhost(510,290,1.5);
+
+      hpAv(g,player,220,470,1,false,now/1000);
+
+      // The other player's avatar runs into the room.
+      const progress = Math.min(elapsed/2,1);
+      const x = 950-progress*560;
+
+      protectionLight(x,390,140);
+
+      hpAv(
+        g,rescuer,x,470,-1,true,now/1000
+      );
+
+      write(
+        "I'm coming!",
+        x,375,23,"#ffdfa0"
+      );
+
+      if (elapsed > 2) {
+
+        changePhase("fight");
+
+        $("ghostMessage").textContent =
+          NAMES[rescuer] + " is protecting you!";
+
+        $("ghostSubtitle").textContent =
+          "The ghost is losing its power.";
+
+      }
+
+    }
+
+    else if (phase === "fight") {
+
+      hpAv(g,player,220,470,1,false,now/1000);
+
+      protectionLight(
+        440,340,
+        Math.min(400,100+elapsed*90)
+      );
+
+      // Ghost gradually disappears.
+      const opacity = Math.max(0,1-elapsed/4);
+
+      drawGhost(
+        550+elapsed*25,
+        290,
+        Math.max(0.3,1.5-elapsed*0.25),
+        opacity
+      );
+
+      hpAv(g,rescuer,420,465,1,false,now/1000);
+
+      // Golden particles
+      for (let i=0;i<30;i++) {
+
+        const angle = i*Math.PI*2/30+elapsed;
+        const radius = 40+elapsed*45;
+
+        ellipse(
+          440+Math.cos(angle)*radius,
+          330+Math.sin(angle)*radius,
+          3,3,"#ffe8a1"
+        );
+
+      }
+
+      write("जय हनुमान",450,85,32,"#ffd77b");
+
+      if (elapsed > 4) {
+
+        changePhase("safe");
+
+        $("ghostMessage").textContent =
+          "You're safe now. 💗";
+
+        $("ghostSubtitle").textContent =
+          "Even when I'm not online, I've got your back.";
+
+        $("sosButton").hidden = true;
+        $("safeExit").hidden = false;
+
+        // Save the rescue only once.
+        if (!completed) {
+
+          completed = true;
+
+          S.bravery[player] += 3;
+
+          S.coins += 10;
+
+          log(
+            "haunt",
+            NAMES[rescuer] +
+            " rescued " +
+            NAMES[player] +
+            " from the Haunted House! 🆘💗"
+          );
+
+          S.memories.push({
+            t: NAMES[rescuer] +
+               " came to rescue " +
+               NAMES[player] +
+               " from a ghost, even without being online. 👻💗",
+            d: today(),
+            by: NAMES[player]
+          });
+
+          bump(3);
+          save();
+
+        }
+
+      }
+
+    }
+
+    else if (phase === "safe") {
+
+      protectionLight(450,340,330);
+
+      hpAv(g,player,395,460,1,false,now/1000);
+      hpAv(g,rescuer,505,460,-1,false,now/1000);
+
+      write("♥",450,370,50,"#ff8fb3");
+
+      write(
+        "Together, always.",
+        450,155,30,"#fff1d5"
+      );
+
+      write(
+        "+10 rescue coins",
+        450,535,18,"#ffe9a0"
+      );
+
+    }
+
+    frameID = requestAnimationFrame(animateRescue);
+
+  }
+
+  // ---------- SOS button ----------
+
+  $("sosButton").onclick = () => {
+
+    if (phase !== "trapped") return;
+
+    $("sosButton").disabled = true;
+
+    $("sosButton").textContent =
+      "Calling " + NAMES[rescuer] + "...";
+
+    $("ghostMessage").textContent =
+      NAMES[rescuer] + " is on the way!";
+
+    $("ghostSubtitle").textContent =
+      "You don't have to face this alone.";
+
+    // Play music directly after a user click.
+    if (!muted) {
+
+      rescueMusic.currentTime = 0;
+
+      rescueMusic.play().catch(() => {
+
+        $("rescueAudioStatus").textContent =
+          "Music unavailable. Check hanuman-chalisa.mp3.";
+
+      });
+
+    }
+
+    changePhase("arrival");
+
+  };
+
+  // ---------- Sound controls ----------
+
+  $("rescueMute").onclick = () => {
+
+    muted = !muted;
+
+    rescueMusic.muted = muted;
+
+    $("rescueMute").textContent =
+      muted ? "🔇 Unmute sound" : "🔊 Mute sound";
+
+    if (muted) {
+
+      rescueMusic.pause();
+
+      if (audioContext) {
+        audioContext.suspend().catch(()=>{});
+      }
+
+    } else {
+
+      if (audioContext) {
+        audioContext.resume().catch(()=>{});
+      }
+
+      if (
+        phase === "arrival" ||
+        phase === "fight" ||
+        phase === "safe"
+      ) {
+
+        rescueMusic.play().catch(()=>{});
+
+      }
+
+    }
+
+  };
+
+  // ---------- Safe exit ----------
+
+  function finishRescue() {
+
+    cancelAnimationFrame(frameID);
+
+    rescueMusic.pause();
+    rescueMusic.currentTime = 0;
+    rescueMusic.muted = false;
+
+    if (audioContext) {
+      audioContext.close().catch(()=>{});
+    }
+
+    overlay.remove();
+
+    ghostEncounter = false;
+
+    hauntedOriginalClose();
+
+    if (destination !== undefined) {
+      PLACES[destination][2]();
+    }
+
+  }
+
+  $("safeExit").onclick = finishRescue;
+
+  // Emergency exit for anyone uncomfortable
+  // with the jumpscare.
+  function emergencyExit(e) {
+
+    if (e.key === "Escape") {
+
+      e.stopImmediatePropagation();
+
+      removeEventListener(
+        "keydown",emergencyExit,true
+      );
+
+      finishRescue();
+
+    }
+
+  }
+
+  addEventListener("keydown",emergencyExit,true);
+
+  $("safeExit").addEventListener("click",()=>{
+
+    removeEventListener(
+      "keydown",emergencyExit,true
+    );
+
+  });
+
+  frameID = requestAnimationFrame(animateRescue);
+
+}
+
+// ---------- Intercept the Haunted House exit ----------
+
+closeHouse = function() {
+
+  if (PL === 5) {
+
+    hauntedExitEncounter();
+
+    return;
+
+  }
+
+  hauntedOriginalClose();
+
+};
+
+// Prevent teleporting away without the encounter.
+
+goPlace = function(i) {
+
+  if (PL === 5 && i !== 5) {
+
+    closeBox();
+
+    hauntedExitEncounter(i);
+
+    return;
+
+  }
+
+  hauntedOriginalGoPlace(i);
+
+};
+
+// ====================================================
+// END OF HAUNTED HOUSE RESCUE
+// ====================================================
+
+// ---------- start ----------
+(async()=>{await pull();draw();if(QP==null&&LSget("townme")==null)askWho();else begin();
+  setInterval(async()=>{if(!timer&&$("modal").style.display!=="flex"&&hdrag==null)await sync()},1500);loop()})();
+</script></body></html>
